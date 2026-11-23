@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>马依晴 · 个人招聘漏斗诊断</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card: #fff; --ink: #1f2733; --ink-2: #5b6675; --ink-3: #8a94a6;
+    --line: #e7ebf2; --brand: #3b5bfe; --brand-soft: #eef1ff;
+    --teal: #0fb88a; --amber: #f59e0b; --red: #ef6461; --purple: #8b5cf6;
+    --shadow: 0 6px 24px rgba(31,39,51,.07); --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+      "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.6; padding: 28px 20px 56px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  .num { font-variant-numeric: tabular-nums; }
+  h1 { font-size: 25px; font-weight: 700; }
+  h2 { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 9px; }
+  h2::before { content: ""; width: 4px; height: 17px; border-radius: 2px; background: var(--brand); }
+  h3 { font-size: 14.5px; font-weight: 700; margin: 20px 0 10px; }
+  .sub { color: var(--ink-2); font-size: 13px; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; font-size: 12px; color: var(--ink-2);
+  }
+  .chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+  .topbar { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; }
+  .btns { display: flex; gap: 10px; }
+  .btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink-2); text-decoration: none;
+    border-radius: 10px; padding: 9px 16px; font-size: 13px; cursor: pointer; transition: all .18s;
+  }
+  .btn:hover { border-color: var(--brand); color: var(--brand); box-shadow: var(--shadow); }
+  .card {
+    background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+    border: 1px solid rgba(231,235,242,.7); padding: 20px 22px; margin-bottom: 16px;
+  }
+  .hint { font-size: 12px; color: var(--ink-3); margin: 5px 0 14px 13px; }
+  .cal { background: var(--brand-soft); border-radius: 12px; padding: 14px 16px; font-size: 12.5px; color: #33408f; margin-bottom: 16px; }
+  .cal b { display: block; font-size: 13.5px; margin-bottom: 4px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--card); border-radius: 12px; padding: 15px 14px; box-shadow: var(--shadow); border: 1px solid var(--line); }
+  .kpi .label { font-size: 11.5px; color: var(--ink-3); }
+  .kpi .value { font-size: 22px; font-weight: 700; margin: 5px 0 3px; }
+  .kpi .delta { font-size: 11px; font-weight: 600; }
+  .d-up { color: var(--teal); } .d-down { color: var(--red); } .d-flat { color: var(--ink-3); } .d-warn { color: var(--amber); }
+  .v-brand { color: var(--brand); } .v-teal { color: var(--teal); } .v-red { color: var(--red); } .v-amber { color: var(--amber); }
+
+  /* funnel */
+  .frow { display: grid; grid-template-columns: 150px 1fr 158px; gap: 12px; align-items: center; padding: 5px 0; }
+  .fname { font-size: 13px; color: var(--ink-2); text-align: right; display: flex; justify-content: flex-end; align-items: center; gap: 7px; }
+  .status-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .s-good { background: var(--teal); } .s-warn { background: var(--amber); } .s-risk { background: var(--red); } .s-na { background: var(--ink-3); }
+  .ftrack { position: relative; height: 36px; background: #f6f8fc; border-radius: 9px; overflow: hidden; }
+  .fbar { position: absolute; inset: 0 auto 0 0; border-radius: 9px; min-width: 4px; background: linear-gradient(90deg,#3a5bf0,#728bff); transition: width .8s cubic-bezier(.22,.9,.3,1); }
+  .fbar.risk { background: linear-gradient(90deg,#ef6461,#f59a98); }
+  .fbar.warn { background: linear-gradient(90deg,#f59e0b,#fbbf60); }
+  .fbar.good { background: linear-gradient(90deg,#0fb88a,#56d9b4); }
+  .fbar.na { background: linear-gradient(90deg,#a6b1c5,#cdd4e2); }
+  .fmeta { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+  .fmeta b { color: var(--ink); font-size: 14px; display: block; }
+  .gap { grid-column: 2; margin: -2px 0 -2px 12px; font-size: 11.5px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 20px; color: var(--ink-3); }
+  .gap .line { flex: 1; height: 1px; background: repeating-linear-gradient(90deg,#d4dbec 0 5px,transparent 5px 10px); }
+  .pill { border-radius: 999px; padding: 1px 9px; font-weight: 600; }
+  .pill.me { background: var(--brand-soft); color: var(--brand); }
+  .pill.team { background: #f3f5fa; color: var(--ink-2); }
+  .pill.lag { background: #fff4e0; color: #b9791a; }
+
+  /* table */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; color: var(--ink-3); font-weight: 500; font-size: 11.5px; padding: 8px 9px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 10px 9px; border-bottom: 1px solid #f1f3f8; color: var(--ink-2); white-space: nowrap; }
+  td strong { color: var(--ink); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  .r-up { color: var(--teal); font-weight: 700; }
+  .r-mid { color: var(--amber); font-weight: 700 }
+  .r-low { color: var(--red); font-weight: 700; }
+  .sig { font-size: 11px; border-radius: 6px; padding: 2px 8px; font-weight: 600; white-space: nowrap; }
+  .sig.good { background: #e7f9f3; color: #0a8f6b; }
+  .sig.warn { background: #fff4e0; color: #b9791a; }
+  .sig.risk { background: #fdecec; color: #d14b48; }
+  .sig.na { background: #f3f5fa; color: var(--ink-3); }
+  .pct-bar { display: inline-block; width: 70px; height: 6px; background: #f0f2f8; border-radius: 999px; overflow: hidden; vertical-align: middle; margin-left: 7px; }
+  .pct-fill { display: block; height: 100%; border-radius: 999px; background: var(--brand); }
+
+  /* problem cards */
+  .prob { border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; background: #fffdfd; }
+  .prob.warn { border-left-color: var(--amber); background: #fffef9; }
+  .prob h4 { font-size: 14.5px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .prob .badge { font-size: 10.5px; border-radius: 5px; padding: 2px 7px; background: #fdecec; color: #d14b48; font-weight: 700; }
+  .prob.warn .badge { background: #fff4e0; color: #b9791a; }
+  .evi { margin: 8px 0; padding-left: 0; list-style: none; }
+  .evi li { font-size: 12.5px; color: var(--ink-2); padding: 4px 0 4px 22px; position: relative; }
+  .evi li::before { content: "▸"; position: absolute; left: 6px; color: var(--brand); }
+  .evi b { color: var(--ink); }
+  .mech { background: #f7f9fe; border-radius: 9px; padding: 10px 13px; font-size: 12.5px; color: #33408f; margin-top: 6px; }
+
+  /* actions */
+  .rec { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid #f1f3f8; }
+  .rec:last-child { border-bottom: none; }
+  .rec .no { flex: none; width: 30px; height: 30px; border-radius: 9px; background: var(--brand-soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+  .rec h4 { font-size: 14px; margin-bottom: 3px; }
+  .rec p { font-size: 12.5px; color: var(--ink-2); }
+  .rec .target { font-size: 11.5px; color: #0a6e53; background: #eefaf5; border-radius: 7px; padding: 4px 9px; display: inline-block; margin-top: 5px; }
+  .pri { font-size: 10.5px; border-radius: 5px; padding: 1px 7px; margin-left: 8px; vertical-align: middle; }
+  .pri.p0 { background: #fdecec; color: #d14b48; }
+  .pri.p1 { background: #fff4e0; color: #b9791a; }
+  .pri.p2 { background: #f3f5fa; color: var(--ink-3); }
+
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .sum-box { border-radius: 12px; padding: 15px 17px; font-size: 12.5px; }
+  .sum-box.weak { background: #fdecec; border: 1px solid #f6d4d3; color: #8f3230; }
+  .sum-box.strong { background: #eefaf5; border: 1px solid #cdeee2; color: #0a6e53; }
+  .sum-box b { display: block; font-size: 13.5px; margin-bottom: 6px; }
+  .sum-box ul { margin: 0; padding-left: 16px; }
+  .sum-box li { margin: 3px 0; }
+  .note { background: #fffaf0; border: 1px solid #f6e4bd; color: #8a6420; border-radius: 10px; padding: 12px 15px; font-size: 12.5px; margin-top: 12px; }
+  footer { text-align: center; color: var(--ink-3); font-size: 12px; margin-top: 24px; }
+  @media (max-width: 980px) {
+    .kpis { grid-template-columns: repeat(3, 1fr); }
+    .summary-grid { grid-template-columns: 1fr; }
+    .frow { grid-template-columns: 104px 1fr 120px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div>
+      <h1>马依晴 · 个人招聘漏斗诊断</h1>
+      <div class="sub">
+        <span class="chip"><span class="dot"></span>数据源：<b id="meta-source"></b></span>
+        <span class="chip">快照：<b class="num" id="meta-date"></b></span>
+        <span class="chip">范围：仅马依晴本人数据，大盘为同表团队总计</span>
+      </div>
+    </div>
+    <div class="btns">
+      <a class="btn" href="team.html">← 团队分析</a>
+      <a class="btn" href="index.html">漏斗看板</a>
+    </div>
+  </div>
+
+  <div class="cal">
+    <b>口径说明</b>
+    <span id="meta-caliber"></span>。率值对比含两个基准：团队总计加权率（大盘）与同规模 HR 的中位数及分位排名；2 面及以后个人样本为个位数，率值仅作参考；Offer/入职为 0 主要受跨期时滞影响（候选人尚在面试管道），不等于最终零产出。
+  </div>
+
+  <!-- KPI -->
+  <div class="kpis" id="kpis"></div>
+
+  <!-- 个人漏斗 vs 大盘 -->
+  <div class="card">
+    <h2>一、个人招聘漏斗（各环节附大盘对照）</h2>
+    <div class="hint">蓝色=健康/领先，橙色=预警，红色=风险，灰色=样本不足或时滞；对比 pill 左为本人、右为大盘同期率值</div>
+    <div id="funnel"></div>
+  </div>
+
+  <!-- 逐阶段诊断 -->
+  <div class="card">
+    <h2>二、逐阶段诊断与团队分位</h2>
+    <div class="hint">分位 = 同规模 HR 中率值低于你的人数占比，分位越低越靠后；样本门槛已剔除无相关业务的 HR</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>环节</th><th>本人数据</th><th>本人率值</th><th>大盘率值</th><th>差值</th>
+            <th>同规模 HR 中位</th><th>分位排名</th><th>状态</th><th>诊断</th>
+          </tr>
+        </thead>
+        <tbody id="diag-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 核心问题深挖 -->
+  <div class="card">
+    <h2>三、核心问题深挖：问题到底出在哪</h2>
+    <div class="hint">基于数据证据链定位，区分本人可控因素与流程/时滞因素</div>
+    <div id="problems"></div>
+  </div>
+
+  <!-- 优劣势总结 -->
+  <div class="card">
+    <h2>四、反思：优势与问题清单</h2>
+    <div class="summary-grid" style="margin-top:12px">
+      <div class="sum-box strong">
+        <b>✓ 本人优势（保持）</b>
+        <ul>
+          <li><b>筛选效率高：</b>完成筛选平均 0.34 天，大盘 2.21 天，快约 6.4 倍</li>
+          <li><b>筛选通过率领先：</b>92.28% vs 大盘 88.60%，简历初判准确度在线</li>
+          <li><b>评估通过→面试安排率高：</b>60.87% vs 大盘 49.09%，推进动作积极</li>
+          <li><b>终止率低：</b>36.13% vs 大盘 92.29%，流程内候选人留存更好</li>
+        </ul>
+      </div>
+      <div class="sum-box weak">
+        <b>⚠ 核心问题（改进）</b>
+        <ul>
+          <li><b>评估通过率 22.19%：</b>低于大盘 6.44pp，团队 22.9 分位（48 人中第 37 名）</li>
+          <li><b>1 面通过率 17.14%：</b>低于大盘 12.24pp，团队 18.8 分位（32 人中第 26 名）</li>
+          <li><b>到面率 77.78%：</b>低于大盘 83.52%，邀约与候选人管理有轻微损耗</li>
+          <li><b>Offer/入职暂为 0：</b>管道尚在中前段，需加速推进现有 42 名面试候选人</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 行动计划 -->
+  <div class="card">
+    <h2>五、改进行动计划（含量化目标）</h2>
+    <div id="actions" style="margin-top:8px"></div>
+    <div class="note">
+      <b>数据限制：</b>① 本页为操作时间事件口径，各环节含不同批次候选人，率值反映本期工作质量而非单一队列的严格转化；
+      ② 评估与面试的录用决策由用人经理/面试官做出，HR 的核心杠杆在入口质量、画像校准与流程推进；
+      ③ 2 面以后个人样本 ≤6，不据此下结论；④ 下月复盘建议以 cohort（按投递批次）追踪同一批候选人的终局转化。
+    </div>
+  </div>
+
+  <footer>
+    源文件：数据11.20所有.xlsx（飞书招聘 People 导出）· 本页仅含马依晴本人数据 · 生成于 2026-11-20
+  </footer>
+</div>
+
+<script src="personal-data.js"></script>
+<script>
+(function () {
+  const D = window.PERSONAL_DATA, ME = D.me, TM = D.team, BM = D.benchmarks;
+  const fmt = n => Number(n).toLocaleString('zh-CN');
+  const pct = (a, b, d = 2) => b ? (a / b * 100).toFixed(d) + '%' : '—';
+  const pctF = (v, d = 2) => (v === null || v === undefined) ? '—' : (v * 100).toFixed(d) + '%';
+  const pp = (mine, team) => {
+    const d = (mine - team) * 100;
+    return { text: (d >= 0 ? '+' : '') + d.toFixed(2) + 'pp', cls: d >= 0 ? 'd-up' : 'd-down' };
+  };
+  document.getElementById('meta-source').textContent = D.meta.sourceFile;
+  document.getElementById('meta-date').textContent = D.meta.snapshotDate;
+  document.getElementById('meta-caliber').textContent = D.meta.caliber;
+
+  /* ---------- KPI ---------- */
+  const evalDelta = pp(ME['评估通过率'], TM['评估通过率']);
+  const f1Delta = pp(ME['1 面通过率'], TM['1 面通过率']);
+  const screenDelta = pp(ME['筛选通过率'], TM['筛选通过率']);
+  const kpis = [
+    { label: '新建投递', v: fmt(ME['新建投递']), cls: 'v-brand', d: '占大盘 ' + pct(ME['新建投递'], TM['新建投递'], 2), dc: 'd-flat' },
+    { label: '筛选通过率', v: pctF(ME['筛选通过率']), cls: 'v-teal', d: screenDelta.text + ' vs 大盘', dc: screenDelta.cls },
+    { label: '评估通过率', v: pctF(ME['评估通过率']), cls: 'v-red', d: evalDelta.text + ' vs 大盘', dc: evalDelta.cls },
+    { label: '1 面通过率', v: pctF(ME['1 面通过率']), cls: 'v-red', d: f1Delta.text + ' vs 大盘', dc: f1Delta.cls },
+    { label: '发放 Offer', v: fmt(ME['发放 Offer 的投递数']), cls: 'v-amber', d: '跨期时滞，管道在途', dc: 'd-warn' },
+    { label: '已入职', v: fmt(ME['已入职']), cls: 'v-amber', d: '跨期时滞，管道在途', dc: 'd-warn' }
+  ];
+  document.getElementById('kpis').innerHTML = kpis.map(k =>
+    '<div class="kpi"><div class="label">' + k.label + '</div><div class="value num ' + k.cls + '">' + k.v +
+    '</div><div class="delta ' + k.dc + '">' + k.d + '</div></div>').join('');
+
+  /* ---------- 漏斗 ---------- */
+  const teamRate = (numKey, denKey) => TM[denKey] ? TM[numKey] / TM[denKey] : null;
+  const steps = [
+    { name: '新建投递', count: ME['新建投递'], status: 'na', mineRate: null, teamRate: null, label: '流程入口' },
+    { name: '筛选简历', count: ME['筛选简历'], status: 'good', mineRate: ME['筛选简历'] / ME['新建投递'], teamRate: teamRate('筛选简历', '新建投递'), label: '进入筛选率' },
+    { name: '筛选通过', count: ME['筛选通过'], status: 'good', mineRate: ME['筛选通过率'], teamRate: TM['筛选通过率'], label: '筛选通过率' },
+    { name: '评估通过', count: ME['评估通过'], status: 'risk', mineRate: ME['评估通过率'], teamRate: TM['评估通过率'], label: '评估通过率（安排评估 ' + fmt(ME['安排评估']) + '）' },
+    { name: '1 面完成', count: ME['1 面完成'], status: 'warn', mineRate: ME['1 面完成'] / ME['安排 1 面'], teamRate: teamRate('1 面完成', '安排 1 面'), label: '1 面到面/完成率' },
+    { name: '1 面通过', count: ME['1 面通过'], status: 'risk', mineRate: ME['1 面通过率'], teamRate: TM['1 面通过率'], label: '1 面通过率' },
+    { name: '2 面通过', count: ME['2 面通过'], status: 'na', mineRate: ME['2 面通过率'], teamRate: TM['2 面通过率'], label: '2 面通过率（样本 ' + ME['2 面完成'] + '）' },
+    { name: '3 面通过', count: ME['3 面通过'], status: 'na', mineRate: ME['3 面通过率'], teamRate: TM['3 面通过率'], label: '3 面通过率（样本 ' + ME['3 面完成'] + '）' },
+    { name: '发放 Offer', count: ME['发放 Offer 的投递数'], status: 'na', mineRate: null, teamRate: null, label: '跨期时滞', lag: true },
+    { name: '已入职', count: ME['已入职'], status: 'na', mineRate: null, teamRate: null, label: '跨期时滞', lag: true }
+  ];
+  const maxV = steps[0].count;
+  let fh = '';
+  steps.forEach((s, i) => {
+    if (i > 0) {
+      const prev = steps[i - 1].count;
+      if (s.lag) {
+        fh += '<div class="gap"><span class="pill lag">本环节暂为 0：候选人仍在上游管道，按跨期时滞处理</span><span class="line"></span></div>';
+      } else if (prev > 0 && s.mineRate !== null && s.teamRate !== null) {
+        const d = pp(s.mineRate, s.teamRate);
+        fh += '<div class="gap"><span class="pill me">本人 ' + pctF(s.mineRate) + '</span>' +
+          '<span class="pill team">大盘 ' + pctF(s.teamRate) + '</span>' +
+          '<span class="pill ' + (d.cls === 'd-up' ? 'me' : 'lag') + '">' + d.text + '</span><span class="line"></span></div>';
+      }
+    }
+    fh += '<div class="frow"><div class="fname"><span class="status-dot s-' + s.status + '"></span>' + s.name + '</div>' +
+      '<div class="ftrack" title="' + s.label + '"><div class="fbar ' + s.status + '" style="width:' + Math.max(1.5, s.count / maxV * 100) + '%"></div></div>' +
+      '<div class="fmeta"><b class="num">' + fmt(s.count) + '</b>' + s.label + '</div></div>';
+  });
+  document.getElementById('funnel').innerHTML = fh;
+
+  /* ---------- 诊断表 ---------- */
+  function bmRow(key) {
+    const b = BM[key];
+    if (!b || b.myRate === null || b.myRate === 0 && key === 'Offer 接受率') return null;
+    return b;
+  }
+  const diag = [
+    { stage: '简历筛选', mine: fmt(ME['筛选简历']) + ' / 投递 ' + fmt(ME['新建投递']), rate: ME['筛选简历'] / ME['新建投递'], team: teamRate('筛选简历', '新建投递'), bm: null, sig: 'good', note: '进入筛选率 88.22%，高于大盘 81.33%，入口流量健康' },
+    { stage: '筛选通过', mine: fmt(ME['筛选通过']) + ' / 筛选 ' + fmt(ME['筛选简历']), rate: ME['筛选通过率'], team: TM['筛选通过率'], bm: BM['筛选通过率'], sig: 'good', note: '领先大盘 3.69pp，但需警惕「宽进」抬高下游压力' },
+    { stage: '评估通过', mine: fmt(ME['评估通过']) + ' / 安排评估 ' + fmt(ME['安排评估']), rate: ME['评估通过率'], team: TM['评估通过率'], bm: BM['评估通过率'], sig: 'risk', note: '242 人评估未通过，核心瓶颈，团队下游分位' },
+    { stage: '评估→安排面试', mine: fmt(ME['安排面试人数']) + ' / 评估通过 ' + fmt(ME['评估通过']), rate: ME['安排面试人数'] / ME['评估通过'], team: teamRate('安排面试人数', '评估通过'), bm: null, sig: 'good', note: '60.87% 高于大盘 49.09%，推进积极' },
+    { stage: '1 面到面', mine: fmt(ME['1 面完成']) + ' / 安排 ' + fmt(ME['安排 1 面']), rate: ME['1 面完成'] / ME['安排 1 面'], team: teamRate('1 面完成', '安排 1 面'), bm: null, sig: 'warn', note: '77.78% 低于大盘 83.52%，10 人安排后未完成，邀约管理可优化' },
+    { stage: '1 面通过', mine: fmt(ME['1 面通过']) + ' / 完成 ' + fmt(ME['1 面完成']) + '（不通过 ' + fmt(ME['1 面不通过']) + '）', rate: ME['1 面通过率'], team: TM['1 面通过率'], bm: BM['1 面通过率'], sig: 'risk', note: '29 人不通过，第二大瓶颈，与上游质量问题同源' },
+    { stage: '2 面通过', mine: fmt(ME['2 面通过']) + ' / 完成 ' + fmt(ME['2 面完成']), rate: ME['2 面通过率'], team: TM['2 面通过率'], bm: BM['2 面通过率'], sig: 'na', note: '样本仅 6，率值波动大，持续观察不下定论' },
+    { stage: '3 面及以后', mine: fmt(ME['3 面通过'] + ME['4 面通过']) + ' 人通过（样本 ' + fmt(ME['3 面完成'] + ME['4 面完成']) + '）', rate: null, team: null, bm: null, sig: 'na', note: '个位数样本，不具统计意义' },
+    { stage: 'Offer / 入职', mine: 'Offer ' + fmt(ME['发放 Offer 的投递数']) + ' · 入职 ' + fmt(ME['已入职']), rate: null, team: null, bm: null, sig: 'na', note: '管道尚在面试段，属跨期时滞；下月需重点验证破零' }
+  ];
+  document.getElementById('diag-tbody').innerHTML = diag.map(r => {
+    const delta = (r.rate !== null && r.team !== null) ? pp(r.rate, r.team) : null;
+    const bm = r.bm;
+    const pctCell = bm
+      ? '<span class="num">' + bm.percentile + '% 分位</span><span class="pct-bar"><span class="pct-fill" style="width:' + Math.max(3, bm.percentile) + '%;background:' +
+        (bm.percentile < 25 ? 'var(--red)' : bm.percentile < 50 ? 'var(--amber)' : 'var(--teal)') + '"></span></span><div style="font-size:10.5px;color:var(--ink-3);margin-top:2px">第 ' + bm.rankDesc + ' / ' + bm.sampleSize + ' 人</div>'
+      : '—';
+    return '<tr><td><strong>' + r.stage + '</strong></td><td>' + r.mine + '</td>' +
+      '<td class="num"><strong>' + (r.rate !== null ? pctF(r.rate) : '—') + '</strong></td>' +
+      '<td class="num">' + (r.team !== null ? pctF(r.team) : '—') + '</td>' +
+      '<td class="num ' + (delta ? delta.cls : '') + '">' + (delta ? delta.text : '—') + '</td>' +
+      '<td class="num">' + (bm ? pctF(bm.median) : '—') + '</td>' +
+      '<td>' + pctCell + '</td>' +
+      '<td><span class="sig ' + r.sig + '">' + ({ good: '健康', warn: '预警', risk: '风险', na: '观察' })[r.sig] + '</span></td>' +
+      '<td style="white-space:normal;min-width:230px">' + r.note + '</td></tr>';
+  }).join('');
+
+  /* ---------- 问题深挖 ---------- */
+  const problems = [
+    {
+      level: '', title: '问题一：评估通过率为什么比大家低？（22.19% vs 大盘 28.63%，-6.44pp）',
+      evi: [
+        '<b>证据 1 · 入口偏宽：</b>你的筛选通过率 92.28% 高于大盘 88.60%，且完成筛选仅 0.34 天（大盘 2.21 天）。更快更宽的初筛，让更多边际候选人进入评估环节',
+        '<b>证据 2 · 淘汰集中爆发：</b>311 人安排评估、仅 69 人通过，242 人在评估环节被淘汰（淘汰率 77.81%，大盘同口径 71.37%）',
+        '<b>证据 3 · 下游同步承压：</b>1 面通过率仅 17.14%（大盘 29.39%），说明不是评估单一环节的偶然，而是进入中后段的候选人与岗位要求存在系统性偏差'
+      ],
+      mech: '机制推断：简历筛选标尺与用人经理的评估标尺之间存在落差。评估决策权在用人经理/面试官，HR 不直接掌控评估结果，但掌控「谁能进入评估」。当筛选侧重速度与通过率时，硬性条件边缘的候选人被放大送入评估，评估端按更严标准集中拦截，通过率即被稀释。'
+    },
+    {
+      level: '', title: '问题二：1 面通过率显著偏低（17.14% vs 29.39%，-12.24pp，团队 18.8 分位）',
+      evi: [
+        '<b>证据 1：</b>35 人完成 1 面，仅 6 人通过、29 人不通过，不通过是通过的 4.8 倍',
+        '<b>证据 2：</b>2 面通过率 33.33% 同样低于大盘 51.35%，面试链整体偏弱而非单轮波动',
+        '<b>证据 3：</b>安排 1 面平均耗时 5.57 天，略慢于大盘 5.29 天，面试筹备节奏也有压缩空间'
+      ],
+      mech: '机制推断：两种可能并存——① 上游进入面试的候选人质量偏弱（与问题一同源）；② 筛选画像与面试官实际考察点未对齐，候选人预期管理不足。需要用面评归因区分主因。'
+    },
+    {
+      level: 'warn', title: '问题三：到面损耗与 Offer 断档（次级问题）',
+      evi: [
+        '<b>到面率：</b>安排 1 面 45 人、完成 35 人，77.78% 低于大盘 83.52%，10 人安排后未到面，邀约话术、时间协调与候选人预热存在改进空间',
+        '<b>Offer/入职为 0：</b>当前 42 名候选人仍在面试管道、6 人通过 1 面，按招聘周期属正常时滞，并非能力问题；但若下月仍未破零，则需升级为风险项',
+        '<b>终止率低是加分项：</b>36.13% 远低于大盘 92.29%，说明流程内候选人关系维护较好，这是推进在途候选人转化的基础'
+      ],
+      mech: '机制推断：该组问题以流程推进与时间节奏为主，属本人可控的执行层面，改进见效快。'
+    }
+  ];
+  document.getElementById('problems').innerHTML = problems.map(p =>
+    '<div class="prob ' + p.level + '"><h4>' + p.title + '<span class="badge">' + (p.level === 'warn' ? '次级' : '核心') + '</span></h4>' +
+    '<ul class="evi">' + p.evi.map(e => '<li>' + e + '</li>').join('') + '</ul>' +
+    '<div class="mech">' + p.mech + '</div></div>').join('');
+
+  /* ---------- 行动计划 ---------- */
+  const actions = [
+    { p: 'p0', pLabel: 'P0', h: '复盘 242 个评估淘汰案例，反向校准筛选标尺',
+      d: '按淘汰原因（硬技能不符 / 经验年限 / 稳定性 / 薪资预期）归类，与用人经理开一次标准校准会，把高频淘汰原因转化为筛选阶段的硬性排除项，收紧「宽进」。',
+      t: '目标：评估通过率 22.19% → 追平同规模 HR 中位 29.39%，同等 311 评估量下可多产出约 22 个评估通过' },
+    { p: 'p0', pLabel: 'P0', h: '针对 29 个 1 面不通过做面评归因，对齐面试官考察点',
+      d: '逐份阅读面评，区分「候选人能力不足」与「画像/预期错位」两类；前者回溯筛选关键词，后者更新 JD 与面试前沟通话术。',
+      t: '目标：1 面通过率 17.14% → 追平中位 27.27%，同等 35 人完成量下通过数约 6 → 10 人' },
+    { p: 'p1', pLabel: 'P1', h: '提升到面率，优化邀约与候选人预热',
+      d: '建立邀约后 24 小时确认机制，面试前发送岗位与流程说明；对未到面 10 人做原因回访并沉淀标签。',
+      t: '目标：到面率 77.78% → 追平大盘 83.52%' },
+    { p: 'p1', pLabel: 'P1', h: '加速在途管道，推动 Offer 破零',
+      d: '盘点 42 名面试中候选人，按阶段设置推进时限，压缩 1 面安排耗时（5.57 天 → 大盘 5.29 天以内），对 6 名已过 1 面者优先安排后续轮次。',
+      t: '目标：下一个统计周期内实现 Offer 与入职破零，建立个人 cohort 转化跟踪表' },
+    { p: 'p2', pLabel: 'P2', h: '保持筛选效率优势，建立质量看板周复盘',
+      d: '0.34 天的筛选速度与 60.87% 的面试安排率是明确优势，保持不放松；每周固定复盘评估/1 面通过率曲线，验证改进措施是否把率值向中位数拉升。',
+      t: '目标：4 周内评估通过率与 1 面通过率均脱离团队后 25% 分位' }
+  ];
+  document.getElementById('actions').innerHTML = actions.map((a, i) =>
+    '<div class="rec"><div class="no">' + (i + 1) + '</div><div><h4>' + a.h +
+    '<span class="pri ' + a.p + '">' + a.pLabel + '</span></h4><p>' + a.d + '</p>' +
+    '<span class="target">' + a.t + '</span></div></div>').join('');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>团队与 HR 招聘分析 · 全流程漏斗</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card: #fff; --ink: #1f2733; --ink-2: #5b6675; --ink-3: #8a94a6;
+    --line: #e7ebf2; --brand: #3b5bfe; --brand-soft: #eef1ff;
+    --teal: #0fb88a; --amber: #f59e0b; --red: #ef6461; --purple: #8b5cf6;
+    --shadow: 0 6px 24px rgba(31,39,51,.07); --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+      "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.6; padding: 28px 20px 56px;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+  .num { font-variant-numeric: tabular-nums; }
+  h1 { font-size: 25px; font-weight: 700; }
+  h2 { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 9px; }
+  h2::before { content: ""; width: 4px; height: 17px; border-radius: 2px; background: var(--brand); }
+  h3 { font-size: 14.5px; font-weight: 700; margin: 20px 0 10px; }
+  .sub { color: var(--ink-2); font-size: 13px; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; font-size: 12px; color: var(--ink-2);
+  }
+  .chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+  .topbar { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; }
+  .btns { display: flex; gap: 10px; }
+  .btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink-2); text-decoration: none;
+    border-radius: 10px; padding: 9px 16px; font-size: 13px; cursor: pointer; transition: all .18s;
+  }
+  .btn:hover { border-color: var(--brand); color: var(--brand); box-shadow: var(--shadow); }
+  .card {
+    background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+    border: 1px solid rgba(231,235,242,.7); padding: 20px 22px; margin-bottom: 16px;
+  }
+  .hint { font-size: 12px; color: var(--ink-3); margin: 5px 0 14px 13px; }
+  .cal { background: var(--brand-soft); border-radius: 12px; padding: 14px 16px; font-size: 12.5px; color: #33408f; margin-bottom: 16px; }
+  .cal b { display: block; font-size: 13.5px; margin-bottom: 4px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--card); border-radius: 12px; padding: 15px 14px; box-shadow: var(--shadow); border: 1px solid var(--line); }
+  .kpi .label { font-size: 11.5px; color: var(--ink-3); }
+  .kpi .value { font-size: 23px; font-weight: 700; margin: 5px 0 3px; }
+  .kpi .delta { font-size: 11px; color: var(--ink-3); }
+  .v-brand { color: var(--brand); } .v-teal { color: var(--teal); } .v-red { color: var(--red); } .v-amber { color: var(--amber); }
+
+  /* funnel */
+  .frow { display: grid; grid-template-columns: 148px 1fr 150px; gap: 12px; align-items: center; padding: 5px 0; }
+  .fname { font-size: 13px; color: var(--ink-2); text-align: right; }
+  .ftrack { position: relative; height: 36px; background: #f6f8fc; border-radius: 9px; overflow: hidden; }
+  .fbar { position: absolute; inset: 0 auto 0 0; border-radius: 9px; min-width: 4px; background: linear-gradient(90deg,#3a5bf0,#728bff); transition: width .8s cubic-bezier(.22,.9,.3,1); }
+  .fmeta { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+  .fmeta b { color: var(--ink); font-size: 14px; display: block; }
+  .gap { grid-column: 2; margin: -2px 0 -2px 12px; font-size: 11.5px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 20px; color: var(--ink-3); }
+  .gap .line { flex: 1; height: 1px; background: repeating-linear-gradient(90deg,#d4dbec 0 5px,transparent 5px 10px); }
+  .conv-pill { background: var(--brand-soft); color: var(--brand); border-radius: 999px; padding: 1px 9px; font-weight: 600; }
+  .loss-pill { background: #fdecec; color: #d14b48; border-radius: 999px; padding: 1px 9px; font-weight: 600; }
+  .lag-pill { background: #fff4e0; color: #b9791a; border-radius: 999px; padding: 1px 9px; font-weight: 600; }
+
+  /* interview rounds */
+  .rounds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 12px; }
+  .round { background: #f7f9fe; border: 1px solid var(--line); border-radius: 12px; padding: 14px; text-align: center; }
+  .round .rname { font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
+  .round .rrate { font-size: 24px; font-weight: 700; margin: 6px 0; }
+  .round .rsub { font-size: 11px; color: var(--ink-3); }
+
+  /* HR overview */
+  .hr-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+  .hstat { background: #f7f9fe; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .hstat .v { font-size: 22px; font-weight: 700; margin: 3px 0; }
+  .hstat .t { font-size: 12px; color: var(--ink-3); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .rank-row { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid #f1f3f8; font-size: 12.5px; }
+  .rank-row:last-child { border-bottom: none; }
+  .rank-no { width: 22px; height: 22px; border-radius: 7px; background: var(--brand-soft); color: var(--brand); font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .rank-row .nm { color: var(--ink); font-weight: 600; }
+  .rank-row .meta { font-size: 11px; color: var(--ink-3); }
+  .rank-row .val { font-weight: 700; text-align: right; }
+
+  /* table */
+  .table-tools { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .table-tools input {
+    border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; font-size: 13px; width: 220px; outline: none;
+  }
+  .table-tools input:focus { border-color: var(--brand); }
+  .table-tools .cnt { font-size: 12px; color: var(--ink-3); margin-left: auto; }
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; color: var(--ink-3); font-weight: 500; font-size: 11.5px; padding: 8px 9px; border-bottom: 1px solid var(--line); white-space: nowrap; cursor: pointer; user-select: none; }
+  th:hover { color: var(--brand); }
+  th .arrow { font-size: 10px; margin-left: 3px; }
+  td { padding: 9px; border-bottom: 1px solid #f1f3f8; color: var(--ink-2); white-space: nowrap; }
+  td strong { color: var(--ink); font-weight: 600; }
+  tbody tr:hover { background: #f8faff; }
+  .r-up { color: var(--teal); font-weight: 700; }
+  .r-mid { color: var(--amber); font-weight: 700; }
+  .r-low { color: var(--red); font-weight: 700; }
+  .tier { font-size: 11px; border-radius: 6px; padding: 2px 8px; font-weight: 600; white-space: nowrap; }
+  .tier.t1 { background: #e7f9f3; color: #0a8f6b; }
+  .tier.t2 { background: var(--brand-soft); color: var(--brand); }
+  .tier.t3 { background: #fff4e0; color: #b9791a; }
+  .tier.t4 { background: #fdecec; color: #d14b48; }
+  .tier.t0 { background: #f3f5fa; color: var(--ink-3); }
+
+  .note { background: #fffaf0; border: 1px solid #f6e4bd; color: #8a6420; border-radius: 10px; padding: 12px 15px; font-size: 12.5px; margin-top: 12px; }
+  .note.blue { background: #f5f8ff; border-color: #d4e0ff; color: #3a4f9e; }
+  .ins-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .ins-item { background: #f7f9fe; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 12.5px; color: var(--ink-2); }
+  .ins-item b { color: var(--ink); }
+  footer { text-align: center; color: var(--ink-3); font-size: 12px; margin-top: 24px; }
+  @media (max-width: 980px) {
+    .kpis { grid-template-columns: repeat(3, 1fr); }
+    .rounds, .hr-stats, .ins-list, .two-col { grid-template-columns: 1fr 1fr; }
+    .frow { grid-template-columns: 104px 1fr 118px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div>
+      <h1>团队与 HR 招聘分析</h1>
+      <div class="sub">
+        <span class="chip"><span class="dot"></span><span id="meta-source"></span></span>
+        <span class="chip">数据文件：<b id="meta-file"></b></span>
+        <span class="chip">HR 总数：<b class="num" id="meta-hr"></b></span>
+      </div>
+    </div>
+    <div class="btns">
+      <a class="btn" href="personal.html">🙋 我的诊断</a>
+      <a class="btn" href="analysis.html">← 深度分析</a>
+      <a class="btn" href="index.html">漏斗看板</a>
+    </div>
+  </div>
+
+  <div class="cal">
+    <b>口径说明（重要）</b>
+    <span id="meta-caliber"></span>。相邻步骤出现人数反增时标注「跨期时滞」（不同批次候选人在窗口内交叉推进），不计算负流失；团队总计以系统「总计」行为准，个人行合计在筛选/评估环节因跨 HR 交接存在少量重复计数。
+  </div>
+
+  <!-- KPI -->
+  <div class="kpis" id="kpis"></div>
+
+  <!-- 全流程事件漏斗 -->
+  <div class="card">
+    <h2>一、团队全流程事件漏斗（操作时间口径）</h2>
+    <div class="hint">覆盖投递→筛选→评估→五轮面试→Offer→入职的完整链路，人数为窗口内各环节实际发生量</div>
+    <div id="funnel"></div>
+    <div class="note" id="funnel-note"></div>
+
+    <h3>面试轮次通过率：初面是面试链最大淘汰关</h3>
+    <div class="rounds" id="rounds"></div>
+  </div>
+
+  <!-- HR 分析 -->
+  <div class="card">
+    <h2>二、HR 团队产能与质量分析</h2>
+    <div class="hint">基于 132 位 HR 的个人明细，量（投递/入职）与质（各环节通过率）结合评估</div>
+
+    <div class="hr-stats" id="hr-stats"></div>
+
+    <div class="two-col">
+      <div>
+        <h3 style="margin-top:4px">投递量 Top 10</h3>
+        <div id="rank-deliver"></div>
+      </div>
+      <div>
+        <h3 style="margin-top:4px">入职产出 Top 10</h3>
+        <div id="rank-onboard"></div>
+      </div>
+    </div>
+
+    <h3>HR 明细（点击表头排序，支持姓名搜索）</h3>
+    <div class="table-tools">
+      <input type="text" id="search" placeholder="搜索 HR 姓名…" />
+      <span class="cnt" id="table-cnt"></span>
+    </div>
+    <div class="tbl-wrap">
+      <table id="hr-table">
+        <thead>
+          <tr id="hr-head"></tr>
+        </thead>
+        <tbody id="hr-tbody"></tbody>
+      </table>
+    </div>
+    <div class="note blue" id="tier-note"></div>
+  </div>
+
+  <!-- 洞察 -->
+  <div class="card">
+    <h2>三、关键洞察</h2>
+    <div class="ins-list" id="insights" style="margin-top:12px"></div>
+    <div class="note">
+      <b>三套数据口径关系：</b>本页为全团队「操作时间事件量」（本期投递 10,471）；深度分析页的渠道报表为「我的全部职位」范围（筛选 4,613）；
+      漏斗看板的 103,128 为候选人在池+历史终止的全量快照。三者统计范围与口径不同，不可相加，仅用于交叉验证趋势，结论方向一致：评估段与初面是两大核心瓶颈。
+    </div>
+  </div>
+
+  <footer>
+    源文件：数据11.20所有.xlsx（飞书招聘 People 导出）· 本页仅在本地浏览器运行 · 生成于 2026-11-20
+  </footer>
+</div>
+
+<script src="team-data.js"></script>
+<script>
+(function () {
+  const D = window.TEAM_DATA, T = D.team, HRS = D.hrs;
+  const fmt = n => Number(n).toLocaleString('zh-CN');
+  const pct = (a, b, d = 2) => b ? (a / b * 100).toFixed(d) + '%' : '—';
+  const pctF = (v, d = 2) => (v === null || v === undefined) ? '—' : (v * 100).toFixed(d) + '%';
+  const rateCls = r => r === null ? '' : (r >= 0.5 ? 'r-up' : r >= 0.25 ? 'r-mid' : 'r-low');
+  document.getElementById('meta-source').textContent = D.meta.source;
+  document.getElementById('meta-file').textContent = D.meta.sourceFile;
+  document.getElementById('meta-hr').textContent = D.meta.hrCount;
+  document.getElementById('meta-caliber').textContent = D.meta.caliber;
+
+  /* ---------- KPI ---------- */
+  const terminateRate = T['终止的投递'] / T['新建投递'];
+  const kpis = [
+    { label: '新建投递', v: fmt(T['新建投递']), cls: 'v-brand', d: '本期全团队事件量' },
+    { label: '终止投递占比', v: pct(T['终止的投递'], T['新建投递'], 2), cls: 'v-red', d: fmt(T['终止的投递']) + ' 份终止' },
+    { label: '评估通过率', v: pctF(T['评估通过率']), cls: 'v-amber', d: '评估通过 ' + fmt(T['评估通过']) + ' / 安排评估 ' + fmt(T['安排评估']) },
+    { label: '1 面通过率', v: pctF(T['1 面通过率']), cls: 'v-amber', d: '1 面通过 ' + fmt(T['1 面通过']) + ' / 完成 ' + fmt(T['1 面完成']) },
+    { label: 'Offer 接受率', v: pctF(T['Offer 接受率']), cls: 'v-teal', d: '接受 ' + fmt(T['接受 Offer 的投递数']) + ' / 发放 ' + fmt(T['发放 Offer 的投递数']) },
+    { label: '已入职', v: fmt(T['已入职']), cls: 'v-teal', d: '整体入职率 ' + pctF(T['入职率']) }
+  ];
+  document.getElementById('kpis').innerHTML = kpis.map(k =>
+    '<div class="kpi"><div class="label">' + k.label + '</div><div class="value num ' + k.cls + '">' + k.v +
+    '</div><div class="delta">' + k.d + '</div></div>').join('');
+
+  /* ---------- 漏斗 ---------- */
+  const steps = [
+    { name: '新建投递', key: '新建投递' },
+    { name: '筛选简历', key: '筛选简历' },
+    { name: '筛选通过', key: '筛选通过' },
+    { name: '评估通过', key: '评估通过' },
+    { name: '1 面完成', key: '1 面完成' },
+    { name: '1 面通过', key: '1 面通过' },
+    { name: '2 面通过', key: '2 面通过' },
+    { name: '3 面通过', key: '3 面通过' },
+    { name: '4 面通过', key: '4 面通过' },
+    { name: '5 面及以上通过', key: '5 面及以上通过' },
+    { name: '发放 Offer', key: '发放 Offer 的投递数' },
+    { name: '接受 Offer', key: '接受 Offer 的投递数' },
+    { name: '已入职', key: '已入职' }
+  ].map(s => ({ name: s.name, count: T[s.key] }));
+  const maxV = steps[0].count;
+  let html = '';
+  steps.forEach((s, i) => {
+    if (i > 0) {
+      const prev = steps[i - 1].count;
+      if (s.count > prev) {
+        html += '<div class="gap"><span class="lag-pill">跨期时滞：' + pct(s.count, prev) + '（非同批次，不计流失）</span><span class="line"></span></div>';
+      } else {
+        html += '<div class="gap"><span class="conv-pill">转化 ' + pct(s.count, prev) + '</span>' +
+          '<span class="loss-pill">流失 ' + pct(prev - s.count, prev) + '（' + fmt(prev - s.count) + '）</span><span class="line"></span></div>';
+      }
+    }
+    html += '<div class="frow"><div class="fname">' + s.name + '</div>' +
+      '<div class="ftrack"><div class="fbar" style="width:' + Math.max(1.5, s.count / maxV * 100) + '%"></div></div>' +
+      '<div class="fmeta"><b class="num">' + fmt(s.count) + '</b>占投递 ' + pct(s.count, maxV, 2) + '</div></div>';
+  });
+  document.getElementById('funnel').innerHTML = html;
+  document.getElementById('funnel-note').innerHTML =
+    '关键流失：投递→筛选流失 <b class="num">' + pct(T['新建投递'] - T['筛选简历'], T['新建投递']) +
+    '</b>；筛选→评估通过累计仅 <b class="num">' + pct(T['评估通过'], T['筛选简历']) +
+    '</b>（评估段为最大瓶颈，与渠道分析结论一致）；全链路「投递→入职」转化率 <b class="num">' +
+    pct(T['已入职'], T['新建投递']) + '</b>。注：安排评估 ' + fmt(T['安排评估']) +
+    ' 略高于筛选通过 ' + fmt(T['筛选通过']) + '，同为跨期事件口径所致，未纳入单调漏斗。';
+
+  /* ---------- 面试轮次 ---------- */
+  const rounds = [
+    { n: '1 面', done: T['1 面完成'], pass: T['1 面通过'], rate: T['1 面通过率'] },
+    { n: '2 面', done: T['2 面完成'], pass: T['2 面通过'], rate: T['2 面通过率'] },
+    { n: '3 面', done: T['3 面完成'], pass: T['3 面通过'], rate: T['3 面通过率'] },
+    { n: '4 面', done: T['4 面完成'], pass: T['4 面通过'], rate: T['4 面通过率'] },
+    { n: '5 面及以上', done: T['5 面及以上完成'], pass: T['5 面及以上通过'], rate: T['5 面及以上通过率'] }
+  ];
+  document.getElementById('rounds').innerHTML = rounds.map(r => {
+    const cls = r.rate >= 0.7 ? 'r-up' : r.rate >= 0.4 ? 'r-mid' : 'r-low';
+    return '<div class="round"><div class="rname">' + r.n + '</div><div class="rrate num ' + cls + '">' +
+      pctF(r.rate) + '</div><div class="rsub">通过 ' + fmt(r.pass) + ' / 完成 ' + fmt(r.done) + '</div></div>';
+  }).join('');
+
+  /* ---------- HR 概览 ---------- */
+  const active = HRS.filter(h => (h['新建投递'] || 0) > 0);
+  const zeros = HRS.filter(h => (h['新建投递'] || 0) === 0);
+  const sum = (list, k) => list.reduce((s, h) => s + (h[k] || 0), 0);
+  const top5d = [...active].sort((a, b) => b['新建投递'] - a['新建投递']).slice(0, 5);
+  const top5o = [...active].sort((a, b) => (b['已入职'] || 0) - (a['已入职'] || 0)).slice(0, 5);
+  document.getElementById('hr-stats').innerHTML = [
+    { v: HRS.length, t: 'HR 总数', c: '' },
+    { v: active.length, t: '有投递产出（' + pct(active.length, HRS.length, 1) + '）', c: 'v-teal' },
+    { v: zeros.length, t: '零投递 HR（' + pct(zeros.length, HRS.length, 1) + '）', c: 'v-red' },
+    { v: pct(sum(top5d, '新建投递'), sum(active, '新建投递'), 1), t: 'Top5 HR 投递集中度', c: 'v-amber' }
+  ].map(x => '<div class="hstat"><div class="t">' + x.t + '</div><div class="v num ' + x.c + '">' + x.v + '</div></div>').join('');
+
+  const rankHtml = (list, key, sub) => list.slice(0, 10).map((h, i) =>
+    '<div class="rank-row"><span class="rank-no">' + (i + 1) + '</span><div><span class="nm">' + h.name +
+    '</span><div class="meta">' + sub(h) + '</div></div><span class="val num">' + fmt(h[key] || 0) + '</span></div>').join('');
+  document.getElementById('rank-deliver').innerHTML = rankHtml(
+    [...active].sort((a, b) => b['新建投递'] - a['新建投递']), '新建投递',
+    h => '入职 ' + (h['已入职'] || 0) + ' · 评估通过 ' + (h['评估通过'] || 0));
+  document.getElementById('rank-onboard').innerHTML = rankHtml(
+    [...active].sort((a, b) => (b['已入职'] || 0) - (a['已入职'] || 0)), '已入职',
+    h => '投递 ' + (h['新建投递'] || 0) + ' · Offer 接受率 ' + pctF(h['Offer 接受率'], 1));
+
+  /* ---------- HR 明细表 ---------- */
+  const volMedian = median(active.map(h => h['新建投递'] || 0));
+  const ratePool = active.filter(h => (h['安排评估'] || 0) > 0).map(h => h['评估通过率']).filter(v => v !== null);
+  const rateMedian = median(ratePool);
+  function median(arr) {
+    const a = [...arr].sort((x, y) => x - y);
+    return a.length ? a[Math.floor(a.length / 2)] : 0;
+  }
+  function tierOf(h) {
+    if (!(h['新建投递'] > 0)) return { t: 't0', label: '零产出' };
+    const hiVol = h['新建投递'] >= volMedian;
+    const r = h['评估通过率'];
+    const hiRate = r !== null && r >= rateMedian;
+    if (hiVol && hiRate) return { t: 't1', label: '高量高效' };
+    if (hiVol && !hiRate) return { t: 't3', label: '高量低效' };
+    if (!hiVol && hiRate) return { t: 't2', label: '低量高效' };
+    return { t: 't4', label: '低量低效' };
+  }
+  const cols = [
+    { k: 'name', label: 'HR 姓名', fmt: v => v || '—' },
+    { k: '新建投递', label: '投递量', num: true },
+    { k: '筛选通过率', label: '筛选通过率', rate: true },
+    { k: '评估通过率', label: '评估通过率', rate: true },
+    { k: '1 面通过率', label: '1面通过率', rate: true },
+    { k: 'Offer 接受率', label: 'Offer接受率', rate: true },
+    { k: '已入职', label: '入职数', num: true },
+    { k: '入职率', label: '入职率', rate: true }
+  ];
+  let sortKey = '新建投递', sortDir = -1, keyword = '';
+  document.getElementById('hr-head').innerHTML = cols.map(c =>
+    '<th data-k="' + c.k + '">' + c.label + '<span class="arrow"></span></th>').join('') + '<th>量效分层</th>';
+
+  function renderTable() {
+    let list = active.filter(h => !keyword || h.name.indexOf(keyword) >= 0);
+    list.sort((a, b) => {
+      const va = a[sortKey], vb = b[sortKey];
+      if (sortKey === 'name') return String(va).localeCompare(String(vb), 'zh') * sortDir;
+      const base = (va === null ? -1 : va) - (vb === null ? -1 : vb); // 升序基准
+      return base * sortDir; // sortDir=1 升序 ▲，-1 降序 ▼
+    });
+    document.getElementById('table-cnt').textContent = '显示 ' + list.length + ' / ' + active.length + ' 位有产出 HR（不含 ' + zeros.length + ' 位零产出）';
+    document.getElementById('hr-tbody').innerHTML = list.map(h => {
+      const tier = tierOf(h);
+      return '<tr>' + cols.map(c => {
+        if (c.k === 'name') return '<td><strong>' + h.name + '</strong></td>';
+        if (c.rate) {
+          const v = h[c.k];
+          return '<td class="num ' + (v === null ? '' : rateCls(v)) + '">' + pctF(v) + '</td>';
+        }
+        return '<td class="num">' + fmt(h[c.k] || 0) + '</td>';
+      }).join('') + '<td><span class="tier ' + tier.t + '">' + tier.label + '</span></td></tr>';
+    }).join('');
+    document.querySelectorAll('#hr-head th').forEach(th => {
+      const a = th.querySelector('.arrow');
+      if (!a) return;
+      a.textContent = th.dataset.k === sortKey ? (sortDir === -1 ? '▼' : '▲') : '';
+    });
+  }
+  document.querySelectorAll('#hr-head th').forEach(th => th.addEventListener('click', () => {
+    const k = th.dataset.k;
+    if (!k) return;
+    if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = k === 'name' ? 1 : -1; }
+    renderTable();
+  }));
+  document.getElementById('search').addEventListener('input', e => { keyword = e.target.value.trim(); renderTable(); });
+  renderTable();
+  document.getElementById('tier-note').innerHTML =
+    '分层规则：以有产出 HR 的投递量中位数（<b class="num">' + fmt(volMedian) +
+    '</b>）和评估通过率中位数（<b class="num">' + pctF(rateMedian) +
+    '</b>）为界，划分为高量高效 / 高量低效 / 低量高效 / 低量低效四象限；零产出 HR 共 <b>' + zeros.length +
+    '</b> 位不在表内展示。';
+
+  /* ---------- 洞察 ---------- */
+  const best = top5o[0];
+  const insights = [
+    '<b>评估段瓶颈再确认：</b>团队评估通过率仅 ' + pctF(T['评估通过率']) + '，安排评估 ' + fmt(T['安排评估']) +
+      ' 人只有 ' + fmt(T['评估通过']) + ' 人通过，单环节流失 ' + fmt(T['安排评估'] - T['评估通过']) + ' 人，是全流程最大漏斗。',
+    '<b>初面为面试链最大淘汰关：</b>1 面通过率 ' + pctF(T['1 面通过率']) +
+      '，此后逐轮升高至 5 面的 ' + pctF(T['5 面及以上通过率']) + '，符合递进筛选规律，面试资源应优先投在初面标准校准上。',
+    '<b>Offer 环节健康：</b>Offer 接受率 ' + pctF(T['Offer 接受率']) + '，拒绝仅 ' + fmt(T['拒绝 Offer 的投递数']) +
+      ' 例，薪酬与沟通竞争力暂无系统性问题；重点仍在上游供给质量。',
+    '<b>产出高度集中：</b>' + best.name + ' 以 ' + fmt(best['新建投递']) + ' 投递产出 ' + fmt(best['已入职']) +
+      ' 入职（占团队 ' + pct(best['已入职'], T['已入职'], 1) + '）；Top5 HR 贡献 ' +
+      pct(sum(top5d, '新建投递'), sum(active, '新建投递'), 1) + ' 的投递量，需防头部依赖风险。',
+    '<b>长尾产能问题：</b>' + zeros.length + ' 位 HR（' + pct(zeros.length, HRS.length, 1) +
+      '）本期零投递，建议区分在岗状态与真实产能问题，纳入下周期管理动作。',
+    '<b>终止率高企：</b>终止投递 ' + fmt(T['终止的投递']) + ' / 新建 ' + fmt(T['新建投递']) + ' = ' +
+      pct(T['终止的投递'], T['新建投递']) + '，结合评估段高流失，应前置 JD 画像与简历匹配，减少无效进入。'
+  ];
+  document.getElementById('insights').innerHTML = insights.map(t => '<div class="ins-item">' + t + '</div>').join('');
+})();
+</script>
+</body>
+</html>

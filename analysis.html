@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>招聘漏斗深度分析 · 流失率与来源转化</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card: #fff; --ink: #1f2733; --ink-2: #5b6675; --ink-3: #8a94a6;
+    --line: #e7ebf2; --brand: #3b5bfe; --brand-2: #7c8fff; --brand-soft: #eef1ff;
+    --teal: #0fb88a; --amber: #f59e0b; --red: #ef6461; --purple: #8b5cf6;
+    --shadow: 0 6px 24px rgba(31,39,51,.07); --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+      "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.6; padding: 28px 20px 56px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  .num { font-variant-numeric: tabular-nums; }
+  h1 { font-size: 25px; font-weight: 700; }
+  h2 { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 9px; }
+  h2::before { content: ""; width: 4px; height: 17px; border-radius: 2px; background: var(--brand); }
+  h3 { font-size: 14.5px; font-weight: 700; margin: 18px 0 10px; color: var(--ink); }
+  .sub { color: var(--ink-2); font-size: 13px; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; font-size: 12px; color: var(--ink-2);
+  }
+  .chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+  .topbar { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; }
+  .btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink-2); text-decoration: none;
+    border-radius: 10px; padding: 9px 16px; font-size: 13px; cursor: pointer; transition: all .18s;
+  }
+  .btn:hover { border-color: var(--brand); color: var(--brand); box-shadow: var(--shadow); }
+  .card {
+    background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+    border: 1px solid rgba(231,235,242,.7); padding: 20px 22px; margin-bottom: 16px;
+  }
+  .hint { font-size: 12px; color: var(--ink-3); margin: 5px 0 14px 13px; }
+
+  /* insight cards */
+  .insights { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
+  .ins {
+    background: var(--card); border-radius: 12px; padding: 15px 14px; box-shadow: var(--shadow);
+    border-top: 3px solid var(--brand); border-left: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  }
+  .ins.warn { border-top-color: var(--red); }
+  .ins.good { border-top-color: var(--teal); }
+  .ins.amber { border-top-color: var(--amber); }
+  .ins.purple { border-top-color: var(--purple); }
+  .ins .k { font-size: 22px; font-weight: 700; margin: 4px 0; }
+  .ins .k.red { color: var(--red); } .ins .k.teal { color: var(--teal); }
+  .ins .k.amber { color: var(--amber); } .ins .k.purple { color: var(--purple); }
+  .ins .t { font-size: 12.5px; color: var(--ink-2); }
+  .ins .tag { font-size: 10.5px; color: var(--ink-3); background: #f3f5fa; border-radius: 5px; padding: 1px 6px; display: inline-block; margin-bottom: 5px; }
+
+  /* caliber banner */
+  .caliber { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .cal { background: var(--brand-soft); border-radius: 12px; padding: 14px 16px; font-size: 12.5px; color: #33408f; }
+  .cal b { display: block; font-size: 13.5px; margin-bottom: 4px; }
+  .cal.alt { background: #eefaf5; color: #0a6e53; }
+
+  /* funnel loss rows */
+  .lrow { display: grid; grid-template-columns: 150px 1fr 150px; gap: 12px; align-items: center; padding: 6px 0; }
+  .lname { font-size: 13px; color: var(--ink-2); text-align: right; }
+  .ltrack { position: relative; height: 38px; background: #f6f8fc; border-radius: 9px; overflow: hidden; }
+  .lbar {
+    position: absolute; inset: 0 auto 0 0; border-radius: 9px; min-width: 4px;
+    background: linear-gradient(90deg, #3a5bf0, #728bff); transition: width .8s cubic-bezier(.22,.9,.3,1);
+  }
+  .lbar.loss { background: linear-gradient(90deg, #ef6461, #f59a98); }
+  .lmeta { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+  .lmeta b { color: var(--ink); font-size: 14px; display: block; }
+  .loss-pill { display: inline-block; background: #fdecec; color: #d14b48; border-radius: 999px; padding: 1px 9px; font-size: 11.5px; font-weight: 600; }
+  .conv-pill { display: inline-block; background: var(--brand-soft); color: var(--brand); border-radius: 999px; padding: 1px 9px; font-size: 11.5px; font-weight: 600; }
+  .gap { grid-column: 2; margin: -2px 0 -2px 12px; font-size: 11.5px; color: var(--ink-3); display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 20px; }
+  .gap .line { flex: 1; height: 1px; background: repeating-linear-gradient(90deg,#d4dbec 0 5px,transparent 5px 10px); }
+
+  /* tables */
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+  th { text-align: left; color: var(--ink-3); font-weight: 500; font-size: 11.5px; padding: 8px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 10px 8px; border-bottom: 1px solid #f1f3f8; color: var(--ink-2); white-space: nowrap; }
+  td strong { color: var(--ink); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  td.left, th.left { text-align: left; }
+  .r-up { color: var(--teal); font-weight: 700; }
+  .r-mid { color: var(--amber); font-weight: 700; }
+  .r-low { color: var(--red); font-weight: 700; }
+  .tier { font-size: 11px; border-radius: 6px; padding: 2px 8px; font-weight: 600; }
+  .tier.t1 { background: #e7f9f3; color: #0a8f6b; }
+  .tier.t2 { background: var(--brand-soft); color: var(--brand); }
+  .tier.t3 { background: #fdecec; color: #d14b48; }
+  .tier.t4 { background: #f3f5fa; color: var(--ink-3); }
+
+  /* dual share bars */
+  .drow { display: grid; grid-template-columns: 120px 1fr 1fr; gap: 10px; align-items: center; padding: 7px 0; font-size: 12px; }
+  .drow .nm { color: var(--ink-2); }
+  .dtrack { position: relative; height: 16px; background: #f4f6fb; border-radius: 6px; overflow: hidden; }
+  .dfill { position: absolute; inset: 0 auto 0 0; border-radius: 6px; }
+  .dfill.a { background: linear-gradient(90deg,#4c6ef5,#8aa0ff); }
+  .dfill.b { background: linear-gradient(90deg,#0fb88a,#56d9b4); }
+  .dlabel { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); font-size: 10.5px; color: var(--ink-3); }
+  .legend2 { display: flex; gap: 18px; font-size: 12px; color: var(--ink-2); margin-bottom: 10px; }
+  .legend2 span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+
+  /* mini bars for offer/onboard */
+  .mini { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .mrow { margin-top: 10px; }
+  .mhead { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+  .mtrack { height: 12px; background: #f0f2f8; border-radius: 999px; overflow: hidden; }
+  .mfill { height: 100%; border-radius: 999px; background: linear-gradient(90deg,#4c6ef5,#8aa0ff); }
+  .mfill.g { background: linear-gradient(90deg,#0fb88a,#56d9b4); }
+
+  /* recommendations */
+  .rec { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid #f1f3f8; }
+  .rec:last-child { border-bottom: none; }
+  .rec .no {
+    flex: none; width: 30px; height: 30px; border-radius: 9px; background: var(--brand-soft); color: var(--brand);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;
+  }
+  .rec h4 { font-size: 14px; margin-bottom: 3px; }
+  .rec p { font-size: 12.5px; color: var(--ink-2); }
+  .rec .evi { font-size: 11.5px; color: var(--ink-3); margin-top: 4px; background: #f7f9fe; border-radius: 7px; padding: 5px 9px; display: inline-block; }
+  .pri { font-size: 10.5px; border-radius: 5px; padding: 1px 7px; margin-left: 8px; vertical-align: middle; }
+  .pri.p0 { background: #fdecec; color: #d14b48; }
+  .pri.p1 { background: #fff4e0; color: #b9791a; }
+  .pri.p2 { background: #f3f5fa; color: var(--ink-3); }
+
+  .note {
+    background: #fffaf0; border: 1px solid #f6e4bd; color: #8a6420;
+    border-radius: 10px; padding: 12px 15px; font-size: 12.5px; margin-top: 12px;
+  }
+  .note.blue { background: #f5f8ff; border-color: #d4e0ff; color: #3a4f9e; }
+  footer { text-align: center; color: var(--ink-3); font-size: 12px; margin-top: 24px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 980px) {
+    .insights { grid-template-columns: repeat(2, 1fr); }
+    .caliber, .two-col, .mini { grid-template-columns: 1fr; }
+    .lrow { grid-template-columns: 104px 1fr 118px; }
+    .drow { grid-template-columns: 92px 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div>
+      <h1>招聘漏斗深度分析</h1>
+      <div class="sub">
+        <span class="chip"><span class="dot"></span>数据源：飞书招聘 People</span>
+        <span class="chip">分析日期：<b class="num" id="meta-date"></b></span>
+        <span class="chip">维度：阶段流失率 × 候选人来源转化率</span>
+      </div>
+    </div>
+    <div class="btns" style="display:flex;gap:10px;">
+      <a class="btn" href="personal.html">🙋 我的诊断</a>
+      <a class="btn" href="team.html">👥 团队与 HR 分析</a>
+      <a class="btn" href="index.html">← 返回漏斗看板</a>
+    </div>
+  </div>
+
+  <!-- 口径说明 -->
+  <div class="caliber">
+    <div class="cal">
+      <b>口径 A · 在池快照（截至 2026-11-20）</b>
+      候选人看板各阶段当前在池人数，阶段间互斥。相邻阶段比值为<b>结构性代理指标</b>，混合了不同批次候选人，不等于严格转化率，用于定位瓶颈环节。
+    </div>
+    <div class="cal alt">
+      <b>口径 B · 操作时间漏斗（2026-11-01 至 11-20）</b>
+      「渠道质量分析」报表中按操作时间统计的「进入各阶段」累计申请单数，是标准递进漏斗（AND）口径，用于计算真实环节转化率与渠道质量；月末窗口下 Offer/入职受跨月时滞影响。
+    </div>
+  </div>
+
+  <!-- 核心洞察 -->
+  <div class="insights" id="insights"></div>
+
+  <!-- ============ 第一部分：阶段流失分析 ============ -->
+  <div class="card">
+    <h2>一、各阶段流失率分析</h2>
+    <div class="hint">先看真实漏斗（口径 B），再用在池快照（口径 A）交叉验证瓶颈</div>
+
+    <h3>1.1 月度真实漏斗：累计进入量口径（11 月 1–20 日）</h3>
+    <div id="true-funnel"></div>
+    <div class="note" id="true-funnel-note"></div>
+
+    <h3>1.2 在池快照代理指标：7 个在池环节（截至 11 月 20 日）</h3>
+    <table>
+      <thead>
+        <tr><th class="left">环节</th><th>在池人数</th><th>相邻环节留存（代理）</th><th>代理流失率</th><th>人数差</th><th>瓶颈信号</th></tr>
+      </thead>
+      <tbody id="snapshot-tbody"></tbody>
+    </table>
+
+    <h3>1.3 全周期结果口径：103,128 份申请的最终去向</h3>
+    <div id="outcome"></div>
+  </div>
+
+  <!-- ============ 第二部分：来源转化分析 ============ -->
+  <div class="card">
+    <h2>二、候选人来源转化率分析</h2>
+    <div class="hint" id="ch-window"></div>
+
+    <h3>2.1 渠道转化矩阵（按筛选量降序）</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="left">渠道</th><th>类型</th><th>进入筛选</th><th>量占比</th>
+          <th>进入评估</th><th>筛选→评估</th><th>评估通过</th><th>评估→通过</th>
+          <th>端到端通过率<br/>（通过/筛选）</th><th>质价比<br/>（vs 总均 9.47%）</th><th>分层</th>
+        </tr>
+      </thead>
+      <tbody id="channel-tbody"></tbody>
+    </table>
+    <div class="note blue" id="reconcile"></div>
+
+    <h3>2.2 量 vs 质：筛选量份额 与 评估通过份额对比</h3>
+    <div class="legend2">
+      <span><span class="sw" style="background:#4c6ef5"></span>占进入筛选量</span>
+      <span><span class="sw" style="background:#0fb88a"></span>占评估通过量</span>
+    </div>
+    <div id="share-bars"></div>
+
+    <h3>2.3 下游产出：Offer 发放与入职的渠道构成（11 月）</h3>
+    <div class="mini">
+      <div>
+        <div style="font-size:13px;color:var(--ink-2)">Offer 发放（月度 <b class="num" id="offer-total"></b> 个）</div>
+        <div id="offer-bars"></div>
+      </div>
+      <div>
+        <div style="font-size:13px;color:var(--ink-2)">进入入职（月度 <b class="num" id="onboard-total"></b> 人）</div>
+        <div id="onboard-bars"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 第三部分：结论与建议 ============ -->
+  <div class="card">
+    <h2>三、核心结论与行动建议</h2>
+    <div id="recs"></div>
+    <div class="note">
+      <b>数据限制：</b>① 口径 A 为在池快照，相邻环节比值仅作瓶颈代理，真实转化率以口径 B 为准；
+      ② 口径 B 是 20 天月度窗口，评估通过→Offer→入职存在跨月时滞（本月入职 17 人多来自往月 Offer），
+      不宜直接用 7/437、17/7 解释转化率，建议按候选人 cohort 跨月追踪；
+      ③ 猎头渠道样本仅 1–2 单，不参与率值排名；④ 渠道窗口与快照范围不同（报表限「我的全部职位/开放中」），
+      两套数据不可直接相加，只用于交叉验证趋势。
+    </div>
+  </div>
+
+  <footer>
+    飞书招聘 People 真实数据 · 本页仅在本地浏览器运行，不上传任何数据 · 生成于 2026-11-20
+  </footer>
+</div>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  const D = window.RECRUIT_DATA, CF = D.channelFunnel;
+  const fmt = n => Number(n).toLocaleString('zh-CN');
+  const pct = (a, b, d = 2) => b ? (a / b * 100).toFixed(d) + '%' : '—';
+  const rateCls = r => r >= 50 ? 'r-up' : r >= 20 ? 'r-mid' : 'r-low';
+  document.getElementById('meta-date').textContent = D.meta.snapshotDate;
+  document.getElementById('ch-window').textContent = '窗口：' + CF.window + '｜' + CF.caliber;
+  document.getElementById('reconcile').textContent = '勾稽说明：' + CF.reconcileNote;
+
+  /* ---------- 1.1 月度真实漏斗 ---------- */
+  const T = CF.total;
+  const trueSteps = [
+    { name: '进入简历筛选', count: T.screening },
+    { name: '进入简历评估', count: T.evaluation },
+    { name: '评估通过', count: T.evalPassed },
+    { name: '发放 Offer', count: T.offer, lag: true },
+    { name: '进入入职', count: T.onboarded, lag: true }
+  ];
+  let fh = '', maxV = trueSteps[0].count;
+  trueSteps.forEach((s, i) => {
+    if (i > 0) {
+      const prev = trueSteps[i - 1].count;
+      const lagWarn = s.lag ? ' style="background:#fff4e0;color:#b9791a"' : '';
+      const lossCell = s.lag
+        ? '<span class="loss-pill" style="background:#f3f5fa;color:var(--ink-3)">流失不适用（跨月时滞）</span>'
+        : '<span class="loss-pill">流失 ' + pct(prev - s.count, prev) + '</span>';
+      fh += '<div class="gap"><span class="conv-pill" ' + lagWarn + '>转化 ' + pct(s.count, prev) + (s.lag ? '（跨月时滞，仅供参考）' : '') + '</span>' +
+            lossCell + '<span class="line"></span></div>';
+    }
+    fh += '<div class="lrow"><div class="lname">' + s.name + '</div>' +
+      '<div class="ltrack"><div class="lbar" style="width:' + Math.max(1.5, s.count / maxV * 100) + '%"></div></div>' +
+      '<div class="lmeta"><b class="num">' + fmt(s.count) + ' 人</b>占首环节 ' + pct(s.count, maxV, 2) + '</div></div>';
+  });
+  document.getElementById('true-funnel').innerHTML = fh;
+  document.getElementById('true-funnel-note').innerHTML =
+    '关键读数：筛选→评估流失 <b class="num">' + pct(T.screening - T.evaluation, T.screening) +
+    '</b>（' + fmt(T.screening - T.evaluation) + ' 人）；评估→评估通过流失 <b class="num">' +
+    pct(T.evaluation - T.evalPassed, T.evaluation) + '</b>（' + fmt(T.evaluation - T.evalPassed) +
+    ' 人）——评估段是全流程最大漏斗瓶颈；端到端「筛选→评估通过」整体通过率仅 <b class="num">' +
+    pct(T.evalPassed, T.screening) + '</b>。';
+
+  /* ---------- 1.2 快照代理表 ---------- */
+  const active = D.systemStages.filter(s => !s.cumulative);
+  let sh = '', prev = null;
+  active.forEach(s => {
+    let convCell, lossCell, deltaCell, signal;
+    if (prev === null) {
+      convCell = '<span style="color:var(--ink-3)">基准环节</span>'; lossCell = '—'; deltaCell = '—'; signal = '流程入口，量最大';
+    } else {
+      const r = s.count / prev.count, loss = 1 - r, d = prev.count - s.count;
+      convCell = '<span class="' + rateCls(r * 100) + ' num">' + pct(s.count, prev.count) + '</span>';
+      lossCell = '<span class="num">' + pct(d, prev.count) + '</span>';
+      deltaCell = '<span class="num">−' + fmt(d) + '</span>';
+      signal = loss >= 0.65 ? '⚠ 高流失瓶颈' : (loss >= 0.4 ? '中度流失' : '相对健康');
+    }
+    sh += '<tr><td><strong>' + s.name + '</strong></td><td class="num">' + fmt(s.count) + '</td><td>' + convCell +
+      '</td><td class="num">' + lossCell + '</td><td>' + deltaCell + '</td><td style="font-size:11.5px">' + signal + '</td></tr>';
+    prev = s;
+  });
+  document.getElementById('snapshot-tbody').innerHTML = sh;
+
+  /* ---------- 1.3 全周期去向 ---------- */
+  const all = D.totals.all;
+  const onb = D.systemStages.find(x => x.key === 'onboarded').count;
+  const term = D.systemStages.find(x => x.key === 'terminated').count;
+  const inPool = active.reduce((s, x) => s + x.count, 0);
+  const outcomes = [
+    { name: '流程中在池', v: inPool, c: '#4c6ef5' },
+    { name: '累计入职', v: onb, c: '#0fb88a' },
+    { name: '累计终止（淘汰/撤回/拒 Offer）', v: term, c: '#ef6461' }
+  ];
+  document.getElementById('outcome').innerHTML = outcomes.map(o =>
+    '<div class="mrow"><div class="mhead"><span>' + o.name + '</span><span><b class="num">' + fmt(o.v) +
+    '</b> · ' + pct(o.v, all, 2) + '</span></div><div class="mtrack"><div class="mfill' +
+    (o.c === '#0fb88a' ? ' g' : '') + '" style="width:' + Math.max(1, o.v / all * 100) + '%;background:' +
+    (o.c === '#ef6461' ? 'linear-gradient(90deg,#ef6461,#f59a98)' : '') + '"></div></div></div>'
+  ).join('') + '<div class="note">历史累计终止率 <b class="num">' + pct(term, all) + '</b>、累计入职率仅 <b class="num">' +
+    pct(onb, all) + '</b>：终止量中绝大部分发生在筛选/评估早期，与 1.1 的评估段高流失相互印证。</div>';
+
+  /* ---------- 核心洞察卡片 ---------- */
+  const evalLoss = (T.evaluation - T.evalPassed) / T.evaluation * 100;
+  const tk = CF.channels.find(c => c.name === '人才库');
+  const mm = CF.channels.find(c => c.name === '脉脉');
+  const ai = CF.channels.find(c => c.name === 'AI 推荐');
+  const offerStage = active.find(s => s.key === 'offer'), preOb = active.find(s => s.key === 'preOnboard');
+  document.getElementById('insights').innerHTML = [
+    { cls: 'warn', k: evalLoss.toFixed(1) + '%', kc: 'red', tag: '瓶颈环节', t: '评估→评估通过月度真实流失率，减少 1,581 人，双口径验证为最大瓶颈' },
+    { cls: 'good', k: pct(tk.evalPassed, T.evalPassed, 1), kc: 'teal', tag: '人才库', t: '仅占 41.3% 筛选量，却贡献 73.0% 的评估通过，下游 Offer/入职同样主导' },
+    { cls: 'warn', k: '0.80%', kc: 'red', tag: '脉脉', t: '端到端通过率仅 0.80%，占 19.1% 筛选量只产出 1.6% 评估通过，量质严重失衡' },
+    { cls: 'purple', k: '13.09%', kc: 'purple', tag: 'AI 推荐', t: '端到端通过率为总均 1.38 倍，6.5% 的量贡献 8.9% 的评估通过，性价比突出' },
+    { cls: 'amber', k: pct(preOb.count, offerStage.count, 1), kc: 'amber', tag: 'Offer 段', t: '快照中 Offer 沟通→待入职仅 27.12%，存在候选人拒 Offer / 薪酬竞争流失' }
+  ].map(x => '<div class="ins ' + x.cls + '"><span class="tag">' + x.tag + '</span><div class="k ' + x.kc + ' num">' +
+    x.k + '</div><div class="t">' + x.t + '</div></div>').join('');
+
+  /* ---------- 2.1 渠道矩阵 ---------- */
+  const avgPassRate = T.evalPassed / T.screening * 100;
+  const tierOf = (c) => {
+    if (c.screening < 30) return { t: 't4', label: '样本不足' };
+    const r = c.evalPassed / c.screening * 100;
+    if (r >= avgPassRate * 1.2) return { t: 't1', label: '高质量主力' };
+    if (r >= avgPassRate * 0.7) return { t: 't2', label: '中等可用' };
+    return { t: 't3', label: '量质失衡/低效' };
+  };
+  document.getElementById('channel-tbody').innerHTML = CF.channels.map(c => {
+    const endRate = c.screening ? c.evalPassed / c.screening * 100 : 0;
+    const qa = c.screening ? (endRate / avgPassRate).toFixed(2) + 'x' : '—';
+    const tier = tierOf(c);
+    return '<tr><td><strong>' + c.name + '</strong></td><td>' + c.type + '</td>' +
+      '<td class="num">' + fmt(c.screening) + '</td><td class="num">' + pct(c.screening, T.screening, 2) + '</td>' +
+      '<td class="num">' + fmt(c.evaluation) + '</td>' +
+      '<td class="num ' + rateCls(c.screening ? c.evaluation / c.screening * 100 : 0) + '">' + pct(c.evaluation, c.screening) + '</td>' +
+      '<td class="num">' + fmt(c.evalPassed) + '</td>' +
+      '<td class="num">' + pct(c.evalPassed, c.evaluation) + '</td>' +
+      '<td class="num"><strong>' + pct(c.evalPassed, c.screening) + '</strong></td>' +
+      '<td class="num">' + qa + '</td>' +
+      '<td><span class="tier ' + tier.t + '">' + tier.label + '</span></td></tr>';
+  }).join('');
+
+  /* ---------- 2.2 量质对比条 ---------- */
+  document.getElementById('share-bars').innerHTML = CF.channels.filter(c => c.screening >= 30).map(c => {
+    const a = c.screening / T.screening * 100, b = c.evalPassed / T.evalPassed * 100;
+    return '<div class="drow"><span class="nm">' + c.name + '</span>' +
+      '<div class="dtrack"><div class="dfill a" style="width:' + Math.max(1, a) + '%"></div><span class="dlabel num">' + a.toFixed(1) + '%</span></div>' +
+      '<div class="dtrack"><div class="dfill b" style="width:' + Math.max(1, b) + '%"></div><span class="dlabel num">' + b.toFixed(1) + '%</span></div></div>';
+  }).join('');
+
+  /* ---------- 2.3 Offer / 入职 ---------- */
+  const renderMini = (list, total, elId, green) => {
+    const max = Math.max.apply(null, list.map(x => x.count));
+    document.getElementById(elId).innerHTML = list.map(x =>
+      '<div class="mrow"><div class="mhead"><span>' + x.name + '</span><span><b class="num">' + x.count +
+      '</b> · ' + pct(x.count, total, 1) + '</span></div><div class="mtrack"><div class="mfill' +
+      (green ? ' g' : '') + '" style="width:' + Math.max(3, x.count / max * 100) + '%"></div></div></div>'
+    ).join('');
+  };
+  const offerSum = CF.offerByType.reduce((s, x) => s + x.count, 0);
+  const onbSum = CF.onboardByType.reduce((s, x) => s + x.count, 0);
+  document.getElementById('offer-total').textContent = offerSum;
+  document.getElementById('onboard-total').textContent = onbSum;
+  renderMini(CF.offerByType, offerSum, 'offer-bars', false);
+  renderMini(CF.onboardByType, onbSum, 'onboard-bars', true);
+
+  /* ---------- 三、建议 ---------- */
+  const recs = [
+    { p: 'p0', pLabel: 'P0', h: '攻坚「简历评估」瓶颈，重建评估标准与前置匹配',
+      d: '评估→评估通过真实流失 78.34%，单一环节损失 1,581 份申请。先拆解淘汰原因（硬性条件不符 / 评估标准过严 / JD 画像模糊），把匹配校验前置到筛选环节，并校准评估通过标尺。',
+      evi: '证据：口径 B 评估通过/评估 = 21.66%；口径 A 同环节代理流失 70.66%，双口径一致' },
+    { p: 'p0', pLabel: 'P0', h: '把人才库升级为一级招聘渠道，建立主动 sourcing 专项',
+      d: '人才库以 41.3% 的筛选量贡献 73.0% 的评估通过、57.1% 的 Offer、64.7% 的入职，端到端通过率 16.73%（外部渠道均值的约 1.8 倍）。建议设专人盘活存量、设置库内人才激活与复用指标。',
+      evi: '证据：人才库 1,907→1,419→319；Offer 4/7、入职 11/17 均为第一大来源' },
+    { p: 'p1', pLabel: 'P1', h: '渠道预算再分配：收紧低效投放，扩大 AI 推荐与优质外部渠道',
+      d: '脉脉（19.1% 量 / 1.6% 通过）、LinkedIn（0% 通过）、招聘官网（0.28%）投入产出失衡；AI 推荐（13.09%）、Boss（7.71%）、猎聘（7.26%）质量更优。建议按季度用同一矩阵复盘并动态调整采购与运营资源。',
+      evi: '证据：渠道矩阵 2.1 质价比列；脉脉筛选→评估仅 2.96%' },
+    { p: 'p1', pLabel: 'P1', h: '治理 Offer 段流失，前置薪酬对齐与竞争预案',
+      d: '快照显示 Offer 沟通 59 人仅 16 人进入待入职（27.12%）。建议在终面前完成薪酬预期摸底，Offer 沟通同步 offer 对比话术与时效管理，并建立「Offer 接受率」周监控。',
+      evi: '证据：口径 A Offer 沟通→待入职代理转化 27.12%' },
+    { p: 'p2', pLabel: 'P2', h: '补齐数据基建：启用按操作时间的漏斗仪表盘，做 cohort 跨月追踪',
+      d: '当前月度窗口下 Offer/入职转化率受时滞干扰无法直接计算；报表中心已有空的「招聘漏斗（按操作时间统计）」仪表盘，配置后可按进入批次追踪 30/60/90 天转化，并持续监控渠道质量迁移。',
+      evi: '证据：People 报表中心存在未发布的同名空仪表盘；本月 Offer 7 < 入职 17 即时滞体现' }
+  ];
+  document.getElementById('recs').innerHTML = recs.map((r, i) =>
+    '<div class="rec"><div class="no">' + (i + 1) + '</div><div><h4>' + r.h +
+    '<span class="pri ' + r.p + '">' + r.pLabel + '</span></h4><p>' + r.d + '</p>' +
+    '<span class="evi">' + r.evi + '</span></div></div>').join('');
+})();
+</script>
+</body>
+</html>

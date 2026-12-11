@@ -150,12 +150,24 @@
   .steps-manual { counter-reset: step; margin: 8px 0 0; padding: 0; list-style: none; }
   .steps-manual li { counter-increment: step; position: relative; padding: 5px 0 5px 30px; font-size: 12.5px; color: var(--ink-2); }
   .steps-manual li::before { content: counter(step); position: absolute; left: 0; top: 5px; width: 20px; height: 20px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: 11.5px; display: flex; align-items: center; justify-content: center; }
+
+  /* 12-11 快照增强 */
+  .trend-line { font-size: 12px; color: var(--ink-3); margin: 4px 0 0; }
+  .trend-line b.up { color: var(--red); } .trend-line b.down { color: var(--teal); } .trend-line b.flat { color: var(--ink-2); }
+  .dist-row { display: grid; grid-template-columns: 210px 1fr 64px; gap: 10px; align-items: center; padding: 6px 0; font-size: 12.5px; }
+  .dist-row .dname { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dist-track { height: 8px; background: #f0f2f8; border-radius: 999px; overflow: hidden; }
+  .dist-fill { display: block; height: 100%; border-radius: 999px; background: var(--brand); }
+  .dist-fill.red { background: var(--red); } .dist-fill.amber { background: var(--amber); } .dist-fill.teal { background: var(--teal); }
+  .dist-row .dval { text-align: right; font-weight: 600; color: var(--ink); }
+  .compare-tag { display: inline-block; font-size: 11px; background: var(--brand-soft); color: var(--brand); border-radius: 6px; padding: 1px 7px; margin-left: 6px; vertical-align: middle; }
   @media (max-width: 980px) {
     .kpis { grid-template-columns: repeat(3, 1fr); }
     .summary-grid { grid-template-columns: 1fr; }
     .frow { grid-template-columns: 104px 1fr 120px; }
     .term-grid { grid-template-columns: 1fr; }
     .snap-grid { grid-template-columns: repeat(2, 1fr); }
+    .dist-row { grid-template-columns: 130px 1fr 52px; }
   }
 </style>
 </head>
@@ -242,49 +254,71 @@
 
   <!-- People 实时在池快照 + 岗位洞察 -->
   <div class="card">
-    <h2>📊 People 实时在池快照与岗位分布（2026-11-23 实时拉取）</h2>
-    <div class="hint">数据源：飞书招聘 People 候选人看板，按「招聘负责人 = 马依晴」筛选、当前在池快照口径（与上方 Excel 事件口径互补，不相加）</div>
+    <h2>📊 People 实时在池快照与岗位分布（2026-12-11 实时拉取）</h2>
+    <div class="hint">数据源：飞书招聘 People 候选人看板 API，按「招聘负责人 = 马依晴」筛选、当前在池快照口径（与上方 Excel 事件口径互补，不相加）。本次已与 11-23 快照做环比。</div>
 
-    <h3>① 你名下 279 名在池候选人，此刻都卡在哪？</h3>
+    <h3>① 你名下 279 名候选人，此刻都卡在哪？<span class="compare-tag">勾稽：35 活跃 + 244 终止 = 279 ✓</span></h3>
     <div class="snap-grid">
       <div class="snap"><div class="n v-brand num">279</div><div class="l">在池候选人总数</div><div class="sub2">招聘中职位范围</div></div>
-      <div class="snap"><div class="n v-red num">227</div><div class="l">已终止</div><div class="sub2">占比 81.36%</div></div>
-      <div class="snap"><div class="n v-amber num">52</div><div class="l">仍在活跃流程</div><div class="sub2">占比 18.64%</div></div>
-      <div class="snap"><div class="n v-teal num">1</div><div class="l">评估通过在池</div><div class="sub2">面试及下游 = 0</div></div>
+      <div class="snap"><div class="n v-red num">244</div><div class="l">已终止</div><div class="sub2">占比 87.46%</div></div>
+      <div class="snap"><div class="n v-amber num">35</div><div class="l">仍在活跃流程</div><div class="sub2">占比 12.54%</div></div>
+      <div class="snap"><div class="n v-red num">0</div><div class="l">评估通过在池</div><div class="sub2">面试及下游全 = 0</div></div>
     </div>
 
     <div class="flow-strip">
-      <div class="flow-cell"><b class="num v-amber">27 人</b><span>卡在简历筛选<br>（占活跃 51.9%）</span></div>
-      <div class="flow-cell"><b class="num v-amber">24 人</b><span>卡在简历评估<br>（占活跃 46.2%）</span></div>
-      <div class="flow-cell"><b class="num v-teal">1 人</b><span>评估通过<br>（占活跃 1.9%）</span></div>
+      <div class="flow-cell"><b class="num v-amber">17 人</b><span>卡在简历筛选<br>（占活跃 48.6%）</span></div>
+      <div class="flow-cell"><b class="num v-amber">18 人</b><span>卡在简历评估<br>（占活跃 51.4%）</span></div>
+      <div class="flow-cell"><b class="num v-red">0 人</b><span>评估通过<br>（11-23 还有 1 人）</span></div>
       <div class="flow-cell"><b class="num" style="color:var(--ink-3)">0 人</b><span>面试中 / 终面 /<br>Offer / 入职</span></div>
     </div>
 
     <div class="job-box warn">
-      <h4>⚠ 快照口径的关键信号</h4>
+      <h4>⚠ 环比 11-23：18 天里发生了什么？</h4>
       <ul>
-        <li><b>98.1% 的活跃候选人（51/52）堆积在「筛选 + 评估」两个上游环节</b>，面试到入职的整条后段当前为空——这从「在池快照」独立印证了上方 Excel 事件口径的结论：<b>漏斗在评估/面试处断裂，不是单轮波动，而是结构性堵塞</b>。</li>
-        <li>Excel 显示本期累计 69 人评估通过、42 人进入面试，但快照里评估通过在池仅 1 人、面试中为 0。差异主因：<b>快照只统计「招聘中的职位」</b>，你名下已关闭/暂停职位下的候选人不在此视图，且部分已随终止流转（227 人终止）。两个口径回答不同问题，勿直接相减。</li>
+        <li><b>活跃候选人 52 → 35（-17 人，-32.7%）</b>，同期已终止 227 → 244（<b>+17 人</b>），总数维持 279 未变——意味着这 18 天没有净新增补给，17 人从活跃流程流入终止，<b>且没有任何一人推进到面试及下游</b>。</li>
+        <li><b>100% 的活跃候选人（35/35）仍堆积在「筛选 + 评估」两个上游环节</b>，面试到入职整条后段连续两期为空。快照口径独立印证了 Excel 事件口径的结论：<b>漏斗在评估处断裂，是结构性堵塞而非单轮波动</b>。</li>
+        <li>Excel 显示历史累计 69 人评估通过、42 人进入面试，但快照评估通过在池为 0。差异主因：<b>快照只统计「招聘中的职位」</b>，已关闭/暂停职位下的候选人不在此视图，且多数已随终止流转。两个口径回答不同问题，勿直接相减。</li>
       </ul>
     </div>
 
-    <h3 style="margin-top:20px">② 评估通过的人，集中在什么岗位？</h3>
-    <div class="job-box">
-      <h4>✓ 当前在池评估通过候选人（1 人，可核实样本）</h4>
+    <h3 style="margin-top:20px">② 244 人为什么终止？（抽样 200 份终止单，占总量 82%）</h3>
+    <div class="dist-row"><span class="dname">超时未处理，系统自动结束</span><span class="dist-track"><span class="dist-fill red" style="width:68.5%"></span></span><span class="dval">137 · 68.5%</span></div>
+    <div class="dist-row"><span class="dname">我们拒绝：工作经验不匹配</span><span class="dist-track"><span class="dist-fill amber" style="width:11%"></span></span><span class="dval">22 · 11%</span></div>
+    <div class="dist-row"><span class="dname">转岗（流向其它岗位）</span><span class="dist-track"><span class="dist-fill" style="width:10%"></span></span><span class="dval">20 · 10%</span></div>
+    <div class="dist-row"><span class="dname">候选人暂无求职意向</span><span class="dist-track"><span class="dist-fill" style="width:5.5%"></span></span><span class="dval">11 · 5.5%</span></div>
+    <div class="dist-row"><span class="dname">其它（拒绝/入职/锁定等）</span><span class="dist-track"><span class="dist-fill" style="width:5%"></span></span><span class="dval">10 · 5%</span></div>
+    <div class="job-box warn" style="margin-top:10px">
+      <h4>🚨 本期最大发现：近七成终止不是「人不行」，而是「没来得及处理」</h4>
       <ul>
-        <li><b>候选人：</b>李鑫（一本·硕士，符合回流资格，来源：AI 推荐 + HR 寻访，26 天前投递）</li>
-        <li><b>投递岗位：</b>Agent-制造行业大客户销售经理 - 飞书商业化（工作地：广州、深圳；该职位当前共 24 个投递）</li>
+        <li><b>137/200（68.5%）的终止是系统超时自动结束</b>，属于流程时效问题而非质量判断——这是本人最可控、改进见效最快的杠杆。</li>
+        <li>终止环节高度集中：<b>简历评估 145 单（72.5%）</b>、简历筛选 51 单（25.5%）、评估通过 4 单（2%）。评估环节的处理时效是重中之重。</li>
+      </ul>
+    </div>
+
+    <h3 style="margin-top:20px">③ 当前 35 名活跃候选人，集中在哪些岗位？</h3>
+    <div class="dist-row"><span class="dname">sourcing——华南区域销售 - 飞书商业化</span><span class="dist-track"><span class="dist-fill" style="width:74.3%"></span></span><span class="dval">26 · 74.3%</span></div>
+    <div class="dist-row"><span class="dname">sourcing-销售（大湾区） - 飞书商业化</span><span class="dist-track"><span class="dist-fill" style="width:11.4%"></span></span><span class="dval">4 · 11.4%</span></div>
+    <div class="dist-row"><span class="dname">K-华南区解决方案专家 - 飞书</span><span class="dist-track"><span class="dist-fill teal" style="width:8.6%"></span></span><span class="dval">3 · 8.6%</span></div>
+    <div class="dist-row"><span class="dname">Agent-制造行业大客户销售经理 - 飞书商业化</span><span class="dist-track"><span class="dist-fill teal" style="width:5.7%"></span></span><span class="dval">2 · 5.7%</span></div>
+    <p class="trend-line" style="margin-top:8px">候选人来源：<b class="flat">人才库 21 人（60%）</b>、Boss 直聘 8 人（22.9%）、AI 推荐 5 人（14.3%）、猎聘 1 人。人才库盘活是当前主渠道，主动寻访/AI 推荐合计仅 14.3%。</p>
+
+    <h3 style="margin-top:20px">④ 评估通过岗位追踪：李鑫的去向</h3>
+    <div class="job-box warn">
+      <h4>📍 11-23 快照中唯一的评估通过者，已被系统自动终止</h4>
+      <ul>
+        <li><b>候选人：</b>李鑫｜<b>岗位：</b>Agent-制造行业大客户销售经理 - 飞书商业化（广州/深圳）</li>
+        <li><b>当前状态：</b>已终止于「评估通过」阶段，终止原因 = <b>「超时未处理，系统自动结束」</b>——通过评估后未及时推进面试，被系统关单。当前在池评估通过者归零。</li>
       </ul>
     </div>
     <div class="job-box" style="background:#f7f9fe;border-color:var(--line)">
-      <h4>🧭 你的招聘岗位方向（来自 People 职位树）</h4>
+      <h4>🧭 你的招聘岗位方向（来自 People 职位树与本期投递数据）</h4>
       <ul>
-        <li>全部集中在 <b>飞书商业化 / 创造力服务平台</b> 的 <b>To B 销售与解决方案序列</b>：大客户销售经理（制造/消费电子/央国企/RM 方向）、解决方案专家、企业效能顾问、业务发展代表（BDR）、省域负责人、AI 落地专家（FDE）等。</li>
-        <li>岗位共性：<b>重客户资源、重 SaaS/数字化方案售卖经验、重对客沟通与闭环能力</b>，画像门槛高、合格供给稀缺，这本身就抬高了评估/面试环节的淘汰强度。</li>
+        <li>全部集中在 <b>飞书商业化 / 创造力服务平台</b> 的 <b>To B 销售与解决方案序列</b>：区域销售（华南/大湾区 sourcing）、大客户销售经理（制造/消费电子/央国企方向）、解决方案专家等。</li>
+        <li>岗位共性：<b>重客户资源、重 SaaS/数字化方案售卖经验、重对客沟通与闭环能力</b>，画像门槛高、合格供给稀缺，本身抬高评估淘汰强度；但本期数据表明，<b>真正的首要损耗是处理时效，不是画像质量</b>。</li>
       </ul>
     </div>
     <div class="note">
-      <b>数据范围限制与自助查看完整岗位分布的方法：</b>受 People「招聘中的职位」视图限制，历史累计 69 名评估通过者（多在已关闭职位下）的逐岗位分布无法由本次自动化批量导出。你本人可在 30 秒内查看全量——
+      <b>数据范围限制与自助查看完整岗位分布的方法：</b>People API 仅开放「招聘中的职位」范围（job_active_status=1，服务端强约束），历史累计 69 名评估通过者（多在已关闭职位下）的逐岗位分布仍无法由自动化批量导出。你本人可在 30 秒内查看全量——
       <ol class="steps-manual" style="margin-top:8px">
         <li>打开 People →「候选人」，顶部筛选「招聘负责人」选<b>马依晴</b></li>
         <li>把左侧「招聘中的职位」下拉切换为「<b>我参与的职位</b>」或「<b>已关闭的职位</b>」</li>
@@ -337,7 +371,7 @@
   </div>
 
   <footer>
-    源文件：数据11.20所有.xlsx（飞书招聘 People 导出，事件口径，快照 2026-11-20）· 在池快照与岗位数据为 People 实时拉取（2026-11-23）· 本页仅含马依晴本人数据
+    源文件：数据11.20所有.xlsx（飞书招聘 People 导出，事件口径，快照 2026-11-20）· 在池快照、终止原因与岗位数据为 People API 实时拉取（2026-12-11）· 本页仅含马依晴本人数据
   </footer>
 </div>
 
@@ -477,6 +511,9 @@
 
   /* ---------- 行动计划 ---------- */
   const actions = [
+    { p: 'p0', pLabel: 'P0', h: '先止血：建立超时预警日清机制，遏制系统自动终止（12-11 新增最高优先级）',
+      d: '12-11 快照显示 68.5% 的终止是「超时未处理，系统自动结束」（200 份抽样中 137 单），72.5% 集中在简历评估环节，连已评估通过的李鑫都因超时被关单。每天固定两个时段（上午/下午各 15 分钟）清空在池待办，按阶段进入时间排序优先处理最老单据；对临近超时限的候选人设置日历提醒，评估通过者当天即推面试安排。',
+      t: '目标：下一周期系统自动终止占比从 68.5% 降至 30% 以下，评估通过→面试安排 0 超时' },
     { p: 'p0', pLabel: 'P0', h: '复盘 242 个评估淘汰案例，反向校准筛选标尺',
       d: '按淘汰原因（硬技能不符 / 经验年限 / 稳定性 / 薪资预期）归类，与用人经理开一次标准校准会，把高频淘汰原因转化为筛选阶段的硬性排除项，收紧「宽进」。',
       t: '目标：评估通过率 22.19% → 追平同规模 HR 中位 29.39%，同等 311 评估量下可多产出约 22 个评估通过' },

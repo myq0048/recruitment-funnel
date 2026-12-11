@@ -53,7 +53,7 @@
   .v-brand { color: var(--brand); } .v-teal { color: var(--teal); } .v-red { color: var(--red); } .v-amber { color: var(--amber); }
 
   /* funnel */
-  .frow { display: grid; grid-template-columns: 150px 1fr 158px; gap: 12px; align-items: center; padding: 5px 0; }
+  .frow { display: grid; grid-template-columns: 150px 1fr 168px; gap: 12px; align-items: center; padding: 7px 0; }
   .fname { font-size: 13px; color: var(--ink-2); text-align: right; display: flex; justify-content: flex-end; align-items: center; gap: 7px; }
   .status-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
   .s-good { background: var(--teal); } .s-warn { background: var(--amber); } .s-risk { background: var(--red); } .s-na { background: var(--ink-3); }
@@ -63,14 +63,23 @@
   .fbar.warn { background: linear-gradient(90deg,#f59e0b,#fbbf60); }
   .fbar.good { background: linear-gradient(90deg,#0fb88a,#56d9b4); }
   .fbar.na { background: linear-gradient(90deg,#a6b1c5,#cdd4e2); }
-  .fmeta { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
-  .fmeta b { color: var(--ink); font-size: 14px; display: block; }
-  .gap { grid-column: 2; margin: -2px 0 -2px 12px; font-size: 11.5px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 20px; color: var(--ink-3); }
-  .gap .line { flex: 1; height: 1px; background: repeating-linear-gradient(90deg,#d4dbec 0 5px,transparent 5px 10px); }
-  .pill { border-radius: 999px; padding: 1px 9px; font-weight: 600; }
-  .pill.me { background: var(--brand-soft); color: var(--brand); }
-  .pill.team { background: #f3f5fa; color: var(--ink-2); }
-  .pill.lag { background: #fff4e0; color: #b9791a; }
+  .fmeta { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; display: flex; flex-direction: column; gap: 1px; }
+  .fmeta .fc { font-size: 11px; color: var(--ink-3); }
+  .fmeta b { color: var(--ink); font-size: 17px; font-weight: 800; line-height: 1.15; }
+  .fmeta .team-line { font-size: 11px; color: var(--ink-3); }
+
+  /* 一眼看懂 · 核心数据板 */
+  .mboard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+  .mtile { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: #fff; position: relative; overflow: hidden; }
+  .mtile::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--ink-3); }
+  .mtile.good::before { background: var(--teal); } .mtile.bad::before { background: var(--red); }
+  .mtile .mname { font-size: 13px; color: var(--ink-2); font-weight: 600; }
+  .mtile .mval { font-size: 32px; font-weight: 800; line-height: 1.05; margin: 8px 0 6px; letter-spacing: -.5px; }
+  .mtile.good .mval { color: var(--teal); } .mtile.bad .mval { color: var(--red); }
+  .mtile .mcmp { font-size: 12px; color: var(--ink-3); }
+  .mtile .mcmp .word { font-weight: 700; margin-left: 4px; }
+  .mtile.good .word { color: var(--teal); } .mtile.bad .word { color: var(--red); }
+  @media (max-width: 980px) { .mboard { grid-template-columns: repeat(2, 1fr); } }
 
   /* table */
   .tbl-wrap { overflow-x: auto; }
@@ -261,9 +270,15 @@
 
   <!-- 个人漏斗 vs 大盘 -->
   <div class="card">
-    <h2>一、个人招聘漏斗（各环节附大盘对照）</h2>
-    <div class="hint">蓝色=健康/领先，橙色=预警，红色=风险，灰色=样本不足或时滞；对比 pill 左为本人、右为大盘同期率值</div>
-    <div id="funnel"></div>
+    <h2>一、我的关键数据与招聘漏斗</h2>
+
+    <h3 style="margin-top:4px">👀 一眼看懂：我最关心的 6 个数据</h3>
+    <div class="hint">每个数据下面都直接写了大盘是多少、我比大盘高还是低，<b style="color:var(--teal)">绿色=做得好</b>，<b style="color:var(--red)">红色=待提升</b>，不用看任何专业符号。</div>
+    <div class="mboard" id="mboard"></div>
+
+    <h3 style="margin-top:24px">🧲 招聘漏斗（每一层右边直接写我的通过率和大盘对照）</h3>
+    <div class="hint">横条长短代表这一层的人数；右边第一行是人数，第二行大字是我的通过率，第三行是大盘通过率。</div>
+    <div id="funnel" style="margin-top:10px"></div>
   </div>
 
   <!-- 逐阶段诊断 -->
@@ -437,37 +452,61 @@
     '<div class="kpi"><div class="label">' + k.label + '</div><div class="value num ' + k.cls + '">' + k.v +
     '</div><div class="delta ' + k.dc + '">' + k.d + '</div></div>').join('');
 
-  /* ---------- 漏斗 ---------- */
+  /* ---------- 一眼看懂：6 个核心数据（大白话，无术语） ---------- */
+  const arriveRate = ME['安排 1 面'] ? ME['1 面完成'] / ME['安排 1 面'] : null;
+  const arriveTeam = TM['安排 1 面'] ? TM['1 面完成'] / TM['安排 1 面'] : null;
+  const termRate = ME['新建投递'] ? ME['终止的投递'] / ME['新建投递'] : null;
+  const termTeam = TM['新建投递'] ? TM['终止的投递'] / TM['新建投递'] : null;
+  const coreMetrics = [
+    { name: '评估通过率', mine: ME['评估通过率'], team: TM['评估通过率'], type: 'rate' },
+    { name: '1 面通过率', mine: ME['1 面通过率'], team: TM['1 面通过率'], type: 'rate' },
+    { name: '2 面通过率', mine: ME['2 面通过率'], team: TM['2 面通过率'], type: 'rate' },
+    { name: '安排 1 面要几天', mine: ME['安排 1 面的平均耗时（天）'], team: TM['安排 1 面的平均耗时（天）'], type: 'days' },
+    { name: '到面率（安排了能来几成）', mine: arriveRate, team: arriveTeam, type: 'rate' },
+    { name: '终止率（越低越好）', mine: termRate, team: termTeam, type: 'lower' }
+  ];
+  document.getElementById('mboard').innerHTML = coreMetrics.map(m => {
+    const isDays = m.type === 'days';
+    const mineTxt = isDays ? m.mine.toFixed(2) + ' 天' : pctF(m.mine);
+    const teamTxt = isDays ? m.team.toFixed(2) + ' 天' : pctF(m.team);
+    let good, word;
+    if (m.type === 'rate') { good = m.mine >= m.team; word = good ? '高于大盘' : '低于大盘'; }
+    else if (m.type === 'days') { good = m.mine <= m.team; word = good ? '比大盘快' : '比大盘慢'; }
+    else { good = m.mine <= m.team; word = good ? '低于大盘（好事）' : '高于大盘'; }
+    return '<div class="mtile ' + (good ? 'good' : 'bad') + '">' +
+      '<div class="mname">' + m.name + '</div>' +
+      '<div class="mval num">' + mineTxt + '</div>' +
+      '<div class="mcmp">大盘 ' + teamTxt + '<span class="word">' + word + '</span></div></div>';
+  }).join('');
+
+  /* ---------- 漏斗（右侧直接显示率值，无术语 pill） ---------- */
   const teamRate = (numKey, denKey) => TM[denKey] ? TM[numKey] / TM[denKey] : null;
   const steps = [
     { name: '新建投递', count: ME['新建投递'], status: 'na', mineRate: null, teamRate: null, label: '流程入口' },
     { name: '筛选简历', count: ME['筛选简历'], status: 'good', mineRate: ME['筛选简历'] / ME['新建投递'], teamRate: teamRate('筛选简历', '新建投递'), label: '进入筛选率' },
     { name: '筛选通过', count: ME['筛选通过'], status: 'good', mineRate: ME['筛选通过率'], teamRate: TM['筛选通过率'], label: '筛选通过率' },
-    { name: '评估通过', count: ME['评估通过'], status: 'risk', mineRate: ME['评估通过率'], teamRate: TM['评估通过率'], label: '评估通过率（安排评估 ' + fmt(ME['安排评估']) + '）' },
-    { name: '1 面完成', count: ME['1 面完成'], status: 'warn', mineRate: ME['1 面完成'] / ME['安排 1 面'], teamRate: teamRate('1 面完成', '安排 1 面'), label: '1 面到面/完成率' },
-    { name: '1 面通过', count: ME['1 面通过'], status: 'risk', mineRate: ME['1 面通过率'], teamRate: TM['1 面通过率'], label: '1 面通过率' },
-    { name: '2 面通过', count: ME['2 面通过'], status: 'na', mineRate: ME['2 面通过率'], teamRate: TM['2 面通过率'], label: '2 面通过率（样本 ' + ME['2 面完成'] + '）' },
-    { name: '3 面通过', count: ME['3 面通过'], status: 'na', mineRate: ME['3 面通过率'], teamRate: TM['3 面通过率'], label: '3 面通过率（样本 ' + ME['3 面完成'] + '）' },
-    { name: '发放 Offer', count: ME['发放 Offer 的投递数'], status: 'na', mineRate: null, teamRate: null, label: '跨期时滞', lag: true },
-    { name: '已入职', count: ME['已入职'], status: 'na', mineRate: null, teamRate: null, label: '跨期时滞', lag: true }
+    { name: '评估通过', count: ME['评估通过'], status: 'risk', mineRate: ME['评估通过率'], teamRate: TM['评估通过率'], label: '评估通过率' },
+    { name: '1 面完成', count: ME['1 面完成'], status: 'good', mineRate: arriveRate, teamRate: arriveTeam, label: '到面率' },
+    { name: '1 面通过', count: ME['1 面通过'], status: 'warn', mineRate: ME['1 面通过率'], teamRate: TM['1 面通过率'], label: '1 面通过率' },
+    { name: '2 面通过', count: ME['2 面通过'], status: 'na', mineRate: ME['2 面通过率'], teamRate: TM['2 面通过率'], label: '2 面通过率' },
+    { name: '3 面通过', count: ME['3 面通过'], status: 'na', mineRate: ME['3 面通过率'], teamRate: TM['3 面通过率'], label: '3 面通过率' },
+    { name: '发放 Offer', count: ME['发放 Offer 的投递数'], status: 'na', mineRate: null, teamRate: null, label: '候选人还在前面环节，暂为 0', lag: true },
+    { name: '已入职', count: ME['已入职'], status: 'na', mineRate: null, teamRate: null, label: '候选人还在前面环节，暂为 0', lag: true }
   ];
+  const rateColor = { good: 'var(--teal)', warn: 'var(--amber)', risk: 'var(--red)', na: 'var(--ink-2)' };
   const maxV = steps[0].count;
   let fh = '';
-  steps.forEach((s, i) => {
-    if (i > 0) {
-      const prev = steps[i - 1].count;
-      if (s.lag) {
-        fh += '<div class="gap"><span class="pill lag">本环节暂为 0：候选人仍在上游管道，按跨期时滞处理</span><span class="line"></span></div>';
-      } else if (prev > 0 && s.mineRate !== null && s.teamRate !== null) {
-        const d = pp(s.mineRate, s.teamRate);
-        fh += '<div class="gap"><span class="pill me">本人 ' + pctF(s.mineRate) + '</span>' +
-          '<span class="pill team">大盘 ' + pctF(s.teamRate) + '</span>' +
-          '<span class="pill ' + (d.cls === 'd-up' ? 'me' : 'lag') + '">' + d.text + '</span><span class="line"></span></div>';
-      }
-    }
+  steps.forEach(s => {
+    const right = s.mineRate !== null
+      ? '<span class="fc">' + fmt(s.count) + ' 人 · ' + s.label + '</span>' +
+        '<b class="num" style="color:' + rateColor[s.status] + '">' + pctF(s.mineRate) + '</b>' +
+        '<span class="team-line">大盘 ' + pctF(s.teamRate) + '</span>'
+      : '<span class="fc">' + fmt(s.count) + ' 人</span>' +
+        '<b class="num" style="color:var(--ink-3)">暂为 0</b>' +
+        '<span class="team-line">' + s.label + '</span>';
     fh += '<div class="frow"><div class="fname"><span class="status-dot s-' + s.status + '"></span>' + s.name + '</div>' +
-      '<div class="ftrack" title="' + s.label + '"><div class="fbar ' + s.status + '" style="width:' + Math.max(1.5, s.count / maxV * 100) + '%"></div></div>' +
-      '<div class="fmeta"><b class="num">' + fmt(s.count) + '</b>' + s.label + '</div></div>';
+      '<div class="ftrack"><div class="fbar ' + s.status + '" style="width:' + Math.max(1.5, s.count / maxV * 100) + '%"></div></div>' +
+      '<div class="fmeta">' + right + '</div></div>';
   });
   document.getElementById('funnel').innerHTML = fh;
 
